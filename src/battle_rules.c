@@ -852,6 +852,8 @@ static bool8 IsBattleRuleAvailable(u8 rule)
         return FALSE;
     if (rule == BATTLERULE_1PP && CalculateEnemyPartyCount() > 4)
         return FALSE;
+    if (rule == BATTLERULE_1PP && IsDoubleBattle())
+        return FALSE;
 
     return TRUE;
 }
