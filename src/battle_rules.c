@@ -530,6 +530,11 @@ static bool8 IsValidPairing(u8 value, const u8 *excluded, u8 excludedCount)
      || (value == BATTLERULE_NOSWITCHING && IsInArray(BATTLERULE_TRUANT, excluded, excludedCount)))
         return FALSE;
 
+    // BATTLERULE_PERISHCOUNT + BATTLERULE_TRUANT: almost unable to act
+    if ((value == BATTLERULE_PERISHCOUNT && IsInArray(BATTLERULE_TRUANT, excluded, excludedCount))
+     || (value == BATTLERULE_TRUANT && IsInArray(BATTLERULE_PERISHCOUNT, excluded, excludedCount)))
+        return FALSE;
+
     // BATTLERULE_1PP must never coexist with any other rule - it's too influential on its own
     if (IsInArray(BATTLERULE_1PP, excluded, excludedCount))
         return FALSE;
