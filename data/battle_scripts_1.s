@@ -9955,7 +9955,11 @@ BattleScript_BattleRule_FaintMon_End::
 	end
 
 BattleScript_BattleRule_Perish::
-	trysetperishcounter BattleScript_BattleRule_Perish_End
+	call BattleScript_BattleRule_Perish_Ret
+	end
+
+BattleScript_BattleRule_Perish_Ret::
+	trysetperishcounter BattleScript_BattleRule_Perish_Return
 	savetarget
 	deactivatespeedup
 	printstring STRINGID_BATTLERULE_PERISH
@@ -9965,5 +9969,5 @@ BattleScript_BattleRule_PerishLoop::
 	addbyte gBattlerTarget, 1
 	jumpifbytenotequal gBattlerTarget, gBattlersCount, BattleScript_BattleRule_PerishLoop
 	restoretarget
-BattleScript_BattleRule_Perish_End::
-	end
+BattleScript_BattleRule_Perish_Return::
+	return

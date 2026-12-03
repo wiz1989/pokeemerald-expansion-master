@@ -6812,7 +6812,10 @@ bool8 BattleRuleViolated_SENDOUT(u32 battler, bool8 midBattle)
         {
             gBattleStruct->sendoutRuleCursor[battler] = i + 1;
             gBattleRuleViolated = rule;
-            BattleScriptExecute(BattleScript_BattleRule_Perish);
+            if (midScript)
+                BattleScriptCall(BattleScript_BattleRule_Perish_Ret);
+            else
+                BattleScriptExecute(BattleScript_BattleRule_Perish);
             return TRUE;
         }
 
