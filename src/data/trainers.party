@@ -19491,7 +19491,7 @@ Ability: Torrent
 Level: 19
 Quiet Nature
 IVs: 6 HP / 6 Atk / 6 Def / 6 SpA / 6 SpD / 6 Spe
-- Water Gun
+- Water Pulse
 - Mud Shot
 - Bite
 - Ancient Power
@@ -19531,7 +19531,7 @@ Ability: Torrent
 Level: 19
 Quiet Nature
 IVs: 6 HP / 6 Atk / 6 Def / 6 SpA / 6 SpD / 6 Spe
-- Water Gun
+- Water Pulse
 - Mud Shot
 - Bite
 - Ancient Power
@@ -19886,14 +19886,14 @@ Music: Male
 Double Battle: No
 AI: Basic Trainer
 
-Gloom @ Focus Sash
+Gloom @ Heat Rock
 Ability: Chlorophyll
 Level: 16
 Bold Nature
 IVs: 3 HP / 3 Atk / 3 Def / 3 SpA / 3 SpD / 3 Spe
 - Sunny Day
 - Mega Drain
-- Sleep Powder
+- Growth
 - Venoshock
 
 Murkrow @ Covert Cloak
@@ -19926,14 +19926,14 @@ Music: Female
 Double Battle: No
 AI: Basic Trainer
 
-Gloom @ Focus Sash
+Gloom @ Heat Rock
 Ability: Chlorophyll
 Level: 16
 Bold Nature
 IVs: 3 HP / 3 Atk / 3 Def / 3 SpA / 3 SpD / 3 Spe
 - Sunny Day
 - Mega Drain
-- Sleep Powder
+- Growth
 - Venoshock
 
 Murkrow @ Covert Cloak
@@ -20312,9 +20312,9 @@ Level: 17
 Modest Nature
 IVs: 3 HP / 3 Atk / 3 Def / 3 SpA / 3 SpD / 3 Spe
 - Rain Dance
-- Gust
+- Air Cutter
 - Twister
-- Water Gun
+- Water Pulse
 
 Lombre @ Coba Berry
 Ability: Swift Swim
@@ -20352,9 +20352,9 @@ Level: 17
 Modest Nature
 IVs: 3 HP / 3 Atk / 3 Def / 3 SpA / 3 SpD / 3 Spe
 - Rain Dance
-- Gust
+- Air Cutter
 - Twister
-- Water Gun
+- Water Pulse
 
 Lombre @ Coba Berry
 Ability: Swift Swim
