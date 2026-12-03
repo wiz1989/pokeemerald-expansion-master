@@ -18268,13 +18268,13 @@ Double Battle: No
 AI: Basic Trainer / Force Setup First Turn
 Mugshot: Purple
 
-Mightyena @ Black Glasses
+Mightyena @ Damp Rock
 Level: 62
 Ability: Intimidate
 IVs: 30 HP / 30 Atk / 30 Def / 30 SpA / 30 SpD / 30 Spe
 - Roar
 - Double Edge
-- Sand Attack
+- Rain Dance
 - Crunch
 
 Cacturne @ Focus Sash
@@ -18293,7 +18293,7 @@ IVs: 30 HP / 30 Atk / 30 Def / 30 SpA / 30 SpD / 30 Spe
 - Waterfall
 - Swords Dance
 - Crunch
-- Facade
+- Aqua Jet
 
 Mandibuzz @ Leftovers
 Level: 62
@@ -18354,12 +18354,12 @@ IVs: 30 HP / 30 Atk / 30 Def / 30 SpA / 30 SpD / 30 Spe
 
 Drifblim @ Sitrus Berry
 Level: 62
-Ability: Aftermath
+Ability: Unburden
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 - Shadow Ball
 - Thunder Wave
 - Thunderbolt
-- Substitute
+- Acrobatics
 
 Gengar @ Black Sludge
 Level: 62
@@ -18388,7 +18388,7 @@ Ability: Snow Warning
 IVs: 30 HP / 30 Atk / 30 Def / 30 SpA / 30 SpD / 30 Spe
 - Leech Seed
 - Ice Beam
-- Substitute
+- Wood Hammer
 - Ice Shard
 
 Glalie @ Lum Berry
@@ -18425,7 +18425,7 @@ IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 - Surf
 - Body Slam
 - Ice Beam
-- Sheer Cold
+- Earthquake
 
 === TRAINER_DRAKE ===
 Name: DRAKE
@@ -18448,16 +18448,16 @@ IVs: 30 HP / 30 Atk / 30 Def / 30 SpA / 30 SpD / 30 Spe
 - Glare
 - Dragon Tail
 
-Altaria @ Leftovers
+Charizard @ Focus Sash
 Level: 62
-Ability: Natural Cure
+Ability: Blaze
 IVs: 30 HP / 30 Atk / 30 Def / 30 SpA / 30 SpD / 30 Spe
-- Steel Wing
+- Flamethrower
 - Dragon Claw
-- Dragon Dance
+- Air Slash
 - Roost
 
-Kingdra @ Lum Berry
+Kingdra @ Chesto Berry
 Level: 62
 Ability: Sniper
 IVs: 30 HP / 30 Atk / 30 Def / 30 SpA / 30 SpD / 30 Spe
