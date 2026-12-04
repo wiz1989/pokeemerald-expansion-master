@@ -5803,6 +5803,30 @@ static bool32 IsDefensiveSetupMove(u32 battlerAtk, u32 move)
     }
 }
 
+static bool32 IsStatLoweringMove(u32 move)
+{
+    switch (GetMoveEffect(move))
+    {
+    case EFFECT_ATTACK_DOWN:
+    case EFFECT_ATTACK_DOWN_2:
+    case EFFECT_DEFENSE_DOWN:
+    case EFFECT_DEFENSE_DOWN_2:
+    case EFFECT_SPEED_DOWN:
+    case EFFECT_SPEED_DOWN_2:
+    case EFFECT_SPECIAL_ATTACK_DOWN:
+    case EFFECT_SPECIAL_ATTACK_DOWN_2:
+    case EFFECT_SPECIAL_DEFENSE_DOWN:
+    case EFFECT_SPECIAL_DEFENSE_DOWN_2:
+    case EFFECT_ACCURACY_DOWN:
+    case EFFECT_ACCURACY_DOWN_2:
+    case EFFECT_EVASION_DOWN:
+    case EFFECT_EVASION_DOWN_2:
+        return TRUE;
+    default:
+        return FALSE;
+    }
+}
+
 // AI_FLAG_CHECK_VIABILITY - Chooses best possible move to hit player
 static s32 AI_CheckViability(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
 {
@@ -5827,7 +5851,7 @@ static s32 AI_CheckViability(u32 battlerAtk, u32 battlerDef, u32 move, s32 score
 
     if (IsBattleMoveStatus(move)
      && GetActiveGimmick(battlerAtk) != GIMMICK_DYNAMAX
-     && IsDefensiveSetupMove(battlerAtk, move)
+     && (IsDefensiveSetupMove(battlerAtk, move) || IsStatLoweringMove(move))
      && NoOfHitsForTargetToFaintBattler(battlerDef, battlerAtk) <= 2)
         ADJUST_SCORE(AWFUL_EFFECT);
 
