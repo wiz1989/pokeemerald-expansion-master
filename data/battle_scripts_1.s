@@ -1627,6 +1627,8 @@ BattleScript_EffectPsychoShiftCanWork:
 	printstring STRINGID_PKMNSTATUSNORMAL
 	waitmessage B_WAIT_TIME_LONG
 	updatestatusicon BS_ATTACKER
+	setbattlerulebattler BS_ATTACKER
+	jumpifbattlerule BattleScript_BattleRule_FaintMon_End BATTLERULE_NOSTATUS
 	goto BattleScript_MoveEnd
 
 BattleScript_EffectSynchronoise::
@@ -2491,6 +2493,8 @@ BattleScript_EffectToxicSpikes::
 	waitanimation
 	printstring STRINGID_POISONSPIKESSCATTERED
 	waitmessage B_WAIT_TIME_LONG
+	setbattlerulebattler BS_ATTACKER
+	jumpifbattlerule BattleScript_BattleRule_FaintMon_End BATTLERULE_NOSTATUS
 	goto BattleScript_MoveEnd
 
 BattleScript_EffectMagnetRise::
@@ -3180,6 +3184,8 @@ BattleScript_EffectRest::
 	waitmessage B_WAIT_TIME_LONG
 	updatestatusicon BS_ATTACKER
 	waitstate
+	setbattlerulebattler BS_ATTACKER
+	jumpifbattlerule BattleScript_BattleRule_FaintMon_End BATTLERULE_NOSTATUS
 	goto BattleScript_PresentHealTarget
 
 BattleScript_RestCantSleep::
@@ -4800,6 +4806,8 @@ BattleScript_EffectYawn::
 BattleScript_EffectYawnSuccess::
 	printstring STRINGID_PKMNWASMADEDROWSY
 	waitmessage B_WAIT_TIME_LONG
+	setbattlerulebattler BS_ATTACKER
+	jumpifbattlerule BattleScript_BattleRule_FaintMon_End BATTLERULE_NOSTATUS
 	goto BattleScript_MoveEnd
 
 BattleScript_PrintAbilityMadeIneffective::
@@ -6868,11 +6876,14 @@ BattleScript_ThrashConfuses::
 	printstring STRINGID_PKMNFATIGUECONFUSION
 	waitmessage B_WAIT_TIME_LONG
 	jumpifability BS_ATTACKER, ABILITY_TANGLED_FEET, BattleScript_ThrashConfusesTangledFeet
-	end2
+	goto BattleScript_ThrashConfusesCheckRule
 
 BattleScript_ThrashConfusesTangledFeet:
 	copybyte gBattlerAbility, gBattlerAttacker
 	call BattleScript_AbilityPopUp
+BattleScript_ThrashConfusesCheckRule:
+	setbattlerulebattler BS_ATTACKER
+	jumpifbattlerule BattleScript_BattleRule_FaintMon_End BATTLERULE_NOSTATUS
 	end2
 
 BattleScript_MoveUsedIsConfused::
