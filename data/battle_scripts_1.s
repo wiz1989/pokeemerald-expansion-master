@@ -3549,13 +3549,21 @@ BattleScript_EffectLeechSeed::
 	pause B_WAIT_TIME_SHORT
 	ppreduce
 	jumpifsubstituteblocks BattleScript_ButItFailed
-	accuracycheck BattleScript_DoLeechSeed, ACC_CURR_MOVE
+	accuracycheck BattleScript_LeechSeedMissed, ACC_CURR_MOVE
 BattleScript_DoLeechSeed::
 	setseeded
 	attackanimation
 	waitanimation
 	printfromtable gLeechSeedStringIds
 	waitmessage B_WAIT_TIME_LONG
+	goto BattleScript_MoveEnd
+BattleScript_LeechSeedMissed::
+	setseeded
+	attackanimation
+	waitanimation
+	printfromtable gLeechSeedStringIds
+	waitmessage B_WAIT_TIME_LONG
+	jumpifrealmiss BattleScript_MoveMissed_CheckNoMisses
 	goto BattleScript_MoveEnd
 
 BattleScript_EffectDoNothing::
@@ -4364,6 +4372,7 @@ BattleScript_ButItFailed::
 	setmoveresultflags MOVE_RESULT_FAILED
 	resultmessage
 	waitmessage B_WAIT_TIME_LONG
+	jumpifrealmiss BattleScript_MoveMissed_CheckNoMisses
 	goto BattleScript_MoveEnd
 BattleScript_RestoreAttackerButItFailed:
 	restoreattacker
