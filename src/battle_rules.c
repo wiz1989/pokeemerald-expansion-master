@@ -639,8 +639,8 @@ static void OverwriteActiveBattleRules(void)
             gActiveBattleRules[1] = BATTLERULE_NONE;
             gActiveBattleRules[2] = BATTLERULE_NONE;
             break;
-        case TRAINER_PARKER: // XXX Room
-            gActiveBattleRules[0] = BATTLERULE_NONE;
+        case TRAINER_PARKER: // Jail Room
+            gActiveBattleRules[0] = BATTLERULE_NOSWITCHING;
             gActiveBattleRules[1] = BATTLERULE_NONE;
             gActiveBattleRules[2] = BATTLERULE_NONE;
             break;

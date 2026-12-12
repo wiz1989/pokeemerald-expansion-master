@@ -800,7 +800,7 @@ PetalburgCity_Gym_EventScript_ConfusionRoomDoor::
 	goto_if_not_defeated TRAINER_RANDALL, PetalburgCity_Gym_EventScript_DoorLocked
 	setvar VAR_0x8008, 7
 	setvar VAR_0x8009, 46
-	msgbox PetalburgCity_Gym_Text_EnterRepositionRoom, MSGBOX_YESNO
+	msgbox PetalburgCity_Gym_Text_EnterJailRoom, MSGBOX_YESNO
 	goto_if_eq VAR_RESULT, YES, PetalburgCity_Gym_EventScript_EnterRoom
 	goto_if_eq VAR_RESULT, NO, PetalburgCity_Gym_EventScript_DontEnterRoom
 	end
@@ -1387,7 +1387,7 @@ PetalburgCity_Gym_Text_RandallDefeat:
 PetalburgCity_Gym_Text_RandallPostBattle:
 	.string "Go on to the next room where a new\n"
 	.string "challenge awaits you.\p"
-	.string "At the left is the WOLFE ROOM.\p"
+	.string "At the left is the JAIL ROOM.\p"
 	.string "The right door leads to the DODGE\n"
 	.string "ROOM.$"
 
@@ -1399,12 +1399,9 @@ PetalburgCity_Gym_Text_RandallPostBadge:
 	.string "GYM LEADER is all about.$"
 
 PetalburgCity_Gym_Text_ParkerIntro:
-	.string "Just when you think you're going to\n"
-	.string "win, you're forced to switch.\p"
-	.string "Can you just imagine how awful that\n"
-	.string "must feel?\p"
-	.string "I'll show you exactly how awful it\n"
-	.string "feels!$"
+	.string "This is the JAIL ROOM.\p"
+	.string "I will trap you on the field\n"
+	.string "unless you find a loophole!$"
 
 PetalburgCity_Gym_Text_ParkerDefeat:
 	.string "You outsmarted me…$"
@@ -1615,36 +1612,36 @@ PetalburgCity_Gym_Text_NormanRematchNeedTwoMons:
 	.string "with at least two POKéMON.$"
 
 PetalburgCity_Gym_Text_EnterDodgeRoom:
-	.string "“DODGE ROOM,” the sign says.\n"
+	.string "“DODGE ROOM”, the sign says.\n"
 	.string "No Misses rule active.\p"
 	.string "Do you want to go through?$"
 	
 PetalburgCity_Gym_Text_EnterShuffleRoom:
-	.string "“SHUFFLE ROOM,” the sign says.\n"
+	.string "“SHUFFLE ROOM”, the sign says.\n"
 	.string "No Same Sex rule active.\p"
 	.string "Do you want to go through?$"
 	
 PetalburgCity_Gym_Text_EnterWolfeRoom:
-	.string "“WOLFE ROOM,” the sign says.\n"
+	.string "“WOLFE ROOM”, the sign says.\n"
 	.string "Perish rule active.\p"
 	.string "Do you want to go through?$"
 	
 PetalburgCity_Gym_Text_EnterTrickRoom:
-	.string "“PHYSICAL ROOM,” the sign says.\n"
+	.string "“PHYSICAL ROOM”, the sign says.\n"
 	.string "No Special Moves rule active.\p"
 	.string "Do you want to go through?$"
 	
-PetalburgCity_Gym_Text_EnterRepositionRoom:
-	.string "“WIZ1989 REPOSITION ROOM,” the sign says.\n"
-	.string "First Move Only rule active.\p"
+PetalburgCity_Gym_Text_EnterJailRoom:
+	.string "“JAIL ROOM”, the sign says.\n"
+	.string "No Switching rule active.\p"
 	.string "Do you want to go through?$"
 	
 PetalburgCity_Gym_Text_EnterInverseRoom:
-	.string "“INVERSE ROOM,” the sign says.\n"
+	.string "“INVERSE ROOM”, the sign says.\n"
 	.string "Inverse Battle rule active.\p"
 	.string "Do you want to go through?$"
 	
 PetalburgCity_Gym_Text_EnterPowerRoom:
-	.string "“POWER ROOM,” the sign says.\n"
+	.string "“POWER ROOM”, the sign says.\n"
 	.string "No Status Moves rule active.\p"
 	.string "Do you want to go through?$"

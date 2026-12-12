@@ -1383,8 +1383,8 @@ IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
 - Glare
 - Ice Fang
 
-=== TRAINER_PARKER ===
-Name: PARKER
+=== TRAINER_GEORGE ===
+Name: GEORGE
 Class: Cooltrainer
 Pic: Cooltrainer M
 Gender: Male
@@ -1419,8 +1419,8 @@ IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
 - Safeguard
 - Destiny Bond
 
-=== TRAINER_GEORGE ===
-Name: GEORGE
+=== TRAINER_PARKER ===
+Name: PARKER
 Class: Cooltrainer
 Pic: Cooltrainer M
 Gender: Male
@@ -1428,32 +1428,32 @@ Music: Cool
 Double Battle: No
 AI: Basic Trainer
 
-Jellicent
+Furret
 Level: 26
-Ability: Cursed Body
+Ability: Keen Eye
 IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
-- Bubble Beam
-- Recover
-- Confuse Ray
-- Ominous Wind
+- Headbutt
+- U-Turn
+- Quick Attack
+- Shadow Claw
 
-Dusclops @ Eviolite
+Stantler
 Level: 26
-Ability: Pressure
+Ability: Intimidate
 IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
-- Pain Split
-- Will O Wisp
-- Night Shade
-- Pursuit
+- Stomp
+- Bulldoze
+- Astonish
+- Extrasensory
 
-Aerodactyl
+Maractus
 Level: 26
-Ability: Pressure
+Ability: Water Absorb
 IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
-- Torment
-- Roost
-- Stealth Rock
-- Ancient Power
+- Energy Ball
+- Sucker Punch
+- Pin Missile
+- Growth
 
 === TRAINER_BERKE ===
 Name: BERKE
@@ -18967,8 +18967,8 @@ IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 - Glare
 - Ice Fang
 
-=== TRAINER_PARKER ===
-Name: PARKER
+=== TRAINER_GEORGE ===
+Name: GEORGE
 Difficulty: Hard
 Class: Cooltrainer
 Pic: Cooltrainer M
@@ -19004,8 +19004,8 @@ IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 - Safeguard
 - Destiny Bond
 
-=== TRAINER_GEORGE ===
-Name: GEORGE
+=== TRAINER_PARKER ===
+Name: PARKER
 Difficulty: Hard
 Class: Cooltrainer
 Pic: Cooltrainer M
@@ -19014,32 +19014,32 @@ Music: Cool
 Double Battle: No
 AI: Basic Trainer
 
-Jellicent
+Furret
 Level: 31
-Ability: Cursed Body
+Ability: Keen Eye
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
-- Bubble Beam
-- Recover
-- Confuse Ray
-- Ominous Wind
+- Headbutt
+- U-Turn
+- Quick Attack
+- Shadow Claw
 
-Dusclops @ Eviolite
+Stantler @ Sitrus Berry
 Level: 31
-Ability: Pressure
+Ability: Intimidate
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
-- Pain Split
-- Will O Wisp
-- Night Shade
-- Pursuit
+- Stomp
+- Bulldoze
+- Astonish
+- Extrasensory
 
-Aerodactyl @ Focus Sash
+Maractus @ Miracle Seed
 Level: 31
-Ability: Pressure
+Ability: Water Absorb
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
-- Torment
-- Roost
-- Stealth Rock
-- Ancient Power
+- Energy Ball
+- Sucker Punch
+- Pin Missile
+- Growth
 
 === TRAINER_BERKE ===
 Name: BERKE
