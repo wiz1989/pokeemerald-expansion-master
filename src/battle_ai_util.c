@@ -23,6 +23,7 @@
 #include "constants/hold_effects.h"
 #include "constants/moves.h"
 #include "constants/items.h"
+#include "constants/trainers.h"
 
 static u32 GetAIEffectGroup(enum BattleMoveEffects effect);
 static u32 GetAIEffectGroupFromMove(u32 battler, u32 move);
@@ -4765,6 +4766,12 @@ void IncreaseSleepScore(u32 battlerAtk, u32 battlerDef, u32 move, s32 *score)
         ADJUST_SCORE_PTR(DECENT_EFFECT);
     else
         return;
+
+    // special scoring for Berke's Parasect
+    if (TRAINER_BATTLE_PARAM.opponentA == TRAINER_BERKE
+     && move == MOVE_SPORE
+     && IsAffectedByPowder(battlerDef, gAiLogicData->abilities[battlerDef], gAiLogicData->holdEffects[battlerDef]))
+        ADJUST_SCORE_PTR(BEST_EFFECT);
 
     if ((HasMoveWithEffect(battlerAtk, EFFECT_DREAM_EATER) || HasMoveWithEffect(battlerAtk, EFFECT_NIGHTMARE))
       && !(HasMoveWithEffect(battlerDef, EFFECT_SNORE) || HasMoveWithEffect(battlerDef, EFFECT_SLEEP_TALK)))

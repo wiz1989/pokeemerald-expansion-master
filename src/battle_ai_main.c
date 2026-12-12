@@ -2770,6 +2770,8 @@ static s32 AI_CheckBadMove(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
             if (PartnerMoveIsSameAsAttacker(BATTLE_PARTNER(battlerAtk), battlerDef, move, aiData->partnerMove)
               || (types[0] == typeArg && types[1] == typeArg && types[2] == TYPE_MYSTERY))
                 ADJUST_SCORE(-10);    // target is already water-only
+            if (CanTargetFaintAi(battlerDef, battlerAtk))
+                ADJUST_SCORE(-10);
             break;
         }
         case EFFECT_THIRD_TYPE:
@@ -5353,7 +5355,25 @@ case EFFECT_GUARD_SPLIT:
             ADJUST_SCORE(DECENT_EFFECT);
         break;
     case EFFECT_SOAK:
-        if (HasMoveWithType(battlerAtk, TYPE_ELECTRIC) || HasMoveWithType(battlerAtk, TYPE_GRASS)
+        if (TRAINER_BATTLE_PARAM.opponentA == TRAINER_BERKE
+          && GetMoveArgType(move) == TYPE_WATER
+          && GetActiveGimmick(battlerDef) != GIMMICK_TERA)
+        {
+            u32 types[3];
+            uq4_12_t waterEffectiveness;
+
+            GetBattlerTypes(battlerDef, FALSE, types);
+            waterEffectiveness = GetTypeModifier(TYPE_WATER, types[0]);
+            if (types[1] != types[0])
+                waterEffectiveness = uq4_12_multiply(waterEffectiveness, GetTypeModifier(TYPE_WATER, types[1]));
+            if (types[2] != TYPE_MYSTERY && types[2] != types[0] && types[2] != types[1])
+                waterEffectiveness = uq4_12_multiply(waterEffectiveness, GetTypeModifier(TYPE_WATER, types[2]));
+
+            if ((types[0] != TYPE_WATER || types[1] != TYPE_WATER)
+             && waterEffectiveness < GetTypeModifier(TYPE_WATER, TYPE_WATER))
+                ADJUST_SCORE(GOOD_EFFECT);
+        }
+        else if (HasMoveWithType(battlerAtk, TYPE_ELECTRIC) || HasMoveWithType(battlerAtk, TYPE_GRASS)
         || HasMoveWithType(BATTLE_PARTNER(battlerAtk), TYPE_ELECTRIC) || HasMoveWithType(BATTLE_PARTNER(battlerAtk), TYPE_GRASS)
         || (HasBattlerSideMoveWithEffect(battlerAtk, EFFECT_SUPER_EFFECTIVE_ON_ARG) && GetMoveArgType(move) == TYPE_WATER) )
             ADJUST_SCORE(DECENT_EFFECT); // Get some super effective moves

@@ -1356,14 +1356,14 @@ Music: Cool
 Double Battle: No
 AI: Basic Trainer
 
-Lopunny
+Throh
 Level: 26
-Ability: Cute Charm
+Ability: Inner Focus
 IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
 - Circle Throw
-- Quick Attack
-- Thunder Wave
-- Dizzy Punch
+- Vital Throw
+- Payback
+- Storm Throw
 
 Sharpedo
 Level: 26
@@ -1371,17 +1371,17 @@ Ability: Speed Boost
 IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
 - Roar
 - Swagger
-- Aqua Jet
-- Bite
+- Water Pulse
+- Crunch
 
 Arbok
 Level: 26
-Ability: Intimidate
+Ability: Shed Skin
 IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
 - Dragon Tail
 - Crunch
 - Glare
-- Acid
+- Ice Fang
 
 === TRAINER_PARKER ===
 Name: PARKER
@@ -1401,7 +1401,7 @@ IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
 - Flame Burst
 - Confuse Ray
 
-Dugtrio @ Focus Sash
+Dugtrio
 Level: 26
 Ability: Arena Trap
 IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
@@ -1428,7 +1428,7 @@ Music: Cool
 Double Battle: No
 AI: Basic Trainer
 
-Frillish
+Jellicent
 Level: 26
 Ability: Cursed Body
 IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
@@ -1437,7 +1437,7 @@ IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
 - Confuse Ray
 - Ominous Wind
 
-Dusclops
+Dusclops @ Eviolite
 Level: 26
 Ability: Pressure
 IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
@@ -1446,14 +1446,14 @@ IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
 - Night Shade
 - Pursuit
 
-Bisharp @ Lum Berry
+Aerodactyl
 Level: 26
 Ability: Pressure
 IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
 - Torment
-- Rest
-- Metal Claw
-- Faint Attack
+- Roost
+- Stealth Rock
+- Ancient Power
 
 === TRAINER_BERKE ===
 Name: BERKE
@@ -1464,15 +1464,6 @@ Music: Cool
 Double Battle: No
 AI: Basic Trainer
 
-Porygon2
-Ability: Trace
-Level: 26
-IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
-- Psybeam
-- Tri Attack
-- Recover
-- Magnet Rise
-
 Snorlax
 Ability: Thick Fat
 Level: 26
@@ -1482,13 +1473,23 @@ IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
 - Rest
 - Snore
 
-Shedinja
+Basculin
+Ability: Adaptability
 Level: 26
 IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
-- Sand Attack
-- Confuse Ray
-- Leech Life
-- Shadow Ball
+- Soak
+- Waterfall
+- Aqua Jet
+- Ice Beam
+
+Parasect
+Ability: Dry Skin
+Level: 26
+IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
+- Spore
+- Leech Seed
+- Seed Bomb
+- Cross Poison
 
 === TRAINER_BRAXTON ===
 Name: BRAXTON
@@ -1838,8 +1839,8 @@ Ability: Rough Skin
 IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
 - Stealth Rock
 - Sandstorm
-- Dragon Breath
-- Bulldoze
+- Dragon Rage
+- Dig
 
 Scrafty
 Level: 26
@@ -1847,16 +1848,16 @@ Ability: Intimidate
 IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
 - Drain Punch
 - Bulk Up
-- Payback
-- Swagger
+- Crunch
+- Zen Headbutt
 
 Lairon
 Level: 26
 Ability: Sturdy
 IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
-- Iron Head
+- Heavy Slam
 - Iron Defense
-- Rock Tomb
+- Aqua Tail
 - Aerial Ace
 
 === TRAINER_ALEXIA ===
@@ -1904,14 +1905,14 @@ Music: Cool
 Double Battle: No
 AI: Check Bad Move / Try To Faint / Force Setup First Turn
 
-Tentacruel
+Milotic
 Level: 26
-Ability: Clear Body
+Ability: Marvel Scale
 IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
-- Bubble Beam
-- Aurora Beam
-- Acid Spray
-- Toxic Spikes
+- Water Pulse
+- Ice Beam
+- Recover
+- Attract
 
 Bastiodon
 Level: 26
@@ -19031,7 +19032,7 @@ IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 - Night Shade
 - Pursuit
 
-Aerodactyl @ Smooth Rock
+Aerodactyl @ Focus Sash
 Level: 31
 Ability: Pressure
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
@@ -19050,17 +19051,8 @@ Music: Cool
 Double Battle: No
 AI: Basic Trainer
 
-Porygon2 @ Eviolite
-Ability: Analytic
-Level: 31
-IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
-- Psybeam
-- Tri Attack
-- Recover
-- Magnet Rise
-
 Snorlax
-Ability: Immunity
+Ability: Thick Fat
 Level: 31
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 - Yawn
@@ -19068,13 +19060,25 @@ IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 - Rest
 - Snore
 
-Shedinja @ Lum Berry
+Basculin @ Focus Sash
+Ability: Adaptability
 Level: 31
+Naughty Nature
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
-- Sand Attack
-- Confuse Ray
-- Leech Life
-- Shadow Ball
+- Soak
+- Waterfall
+- Aqua Jet
+- Ice Beam
+
+Parasect @ Leftovers
+Ability: Dry Skin
+Level: 31
+Impish Nature
+IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
+- Spore
+- Leech Seed
+- Seed Bomb
+- Cross Poison
 
 === TRAINER_MARY ===
 Name: MARY

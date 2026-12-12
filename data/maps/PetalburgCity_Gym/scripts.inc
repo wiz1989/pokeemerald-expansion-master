@@ -800,7 +800,7 @@ PetalburgCity_Gym_EventScript_ConfusionRoomDoor::
 	goto_if_not_defeated TRAINER_RANDALL, PetalburgCity_Gym_EventScript_DoorLocked
 	setvar VAR_0x8008, 7
 	setvar VAR_0x8009, 46
-	msgbox PetalburgCity_Gym_Text_EnterWolfeRoom, MSGBOX_YESNO
+	msgbox PetalburgCity_Gym_Text_EnterRepositionRoom, MSGBOX_YESNO
 	goto_if_eq VAR_RESULT, YES, PetalburgCity_Gym_EventScript_EnterRoom
 	goto_if_eq VAR_RESULT, NO, PetalburgCity_Gym_EventScript_DontEnterRoom
 	end
@@ -830,7 +830,7 @@ PetalburgCity_Gym_EventScript_RecoveryRoomDoor::
 	goto_if_not_defeated TRAINER_MARY, PetalburgCity_Gym_EventScript_DoorLocked
 	setvar VAR_0x8008, 1
 	setvar VAR_0x8009, 72
-	msgbox PetalburgCity_Gym_Text_EnterRepositionRoom, MSGBOX_YESNO
+	msgbox PetalburgCity_Gym_Text_EnterWolfeRoom, MSGBOX_YESNO
 	goto_if_eq VAR_RESULT, YES, PetalburgCity_Gym_EventScript_EnterRoom
 	goto_if_eq VAR_RESULT, NO, PetalburgCity_Gym_EventScript_DontEnterRoom
 	end
@@ -1399,12 +1399,15 @@ PetalburgCity_Gym_Text_RandallPostBadge:
 	.string "GYM LEADER is all about.$"
 
 PetalburgCity_Gym_Text_ParkerIntro:
-	.string "This is the WOLFE ROOM.\p"
-	.string "Let me see how well you know VGC!$"
+	.string "Just when you think you're going to\n"
+	.string "win, you're forced to switch.\p"
+	.string "Can you just imagine how awful that\n"
+	.string "must feel?\p"
+	.string "I'll show you exactly how awful it\n"
+	.string "feels!$"
 
 PetalburgCity_Gym_Text_ParkerDefeat:
-	.string "I couldn't trap your team enough…\n"
-	.string "You share a strong bond together.$"
+	.string "You outsmarted me…$"
 
 PetalburgCity_Gym_Text_ParkerPostBattle:
 	.string "The next room is the STRENGTH ROOM.\n"
@@ -1415,15 +1418,12 @@ PetalburgCity_Gym_Text_ParkerPostBadge:
 	.string "training has become a lot tougher.$"
 
 PetalburgCity_Gym_Text_GeorgeIntro:
-	.string "Just when you think you're going to\n"
-	.string "win, you're forced to switch.\p"
-	.string "Can you just imagine how awful that\n"
-	.string "must feel?\p"
-	.string "I'll show you exactly how awful it\n"
-	.string "feels!$"
+	.string "This is the WOLFE ROOM.\p"
+	.string "Let me see how well you know VGC!$"
 
 PetalburgCity_Gym_Text_GeorgeDefeat:
-	.string "You outsmarted me…$"
+	.string "I couldn't trap your team enough…\n"
+	.string "You share a strong bond together.$"
 
 PetalburgCity_Gym_Text_GeorgePostBattle:
 	.string "I should have expected no less from\n"
@@ -1474,7 +1474,7 @@ PetalburgCity_Gym_Text_MaryPostBattle:
 	.string "There are some even stronger\n"
 	.string "TRAINERS waiting for you.\p"
 	.string "The left is the DODGE ROOM, and\n"
-	.string "the right is the REPOSITION ROOM.\p"
+	.string "the right is the WOLFE ROOM.\p"
 	.string "Your strategic skill will be\n"
 	.string "on trial either way.$"
 
@@ -1635,7 +1635,7 @@ PetalburgCity_Gym_Text_EnterTrickRoom:
 	.string "Do you want to go through?$"
 	
 PetalburgCity_Gym_Text_EnterRepositionRoom:
-	.string "“REPOSITION ROOM,” the sign says.\n"
+	.string "“WIZ1989 REPOSITION ROOM,” the sign says.\n"
 	.string "First Move Only rule active.\p"
 	.string "Do you want to go through?$"
 	

@@ -639,13 +639,13 @@ static void OverwriteActiveBattleRules(void)
             gActiveBattleRules[1] = BATTLERULE_NONE;
             gActiveBattleRules[2] = BATTLERULE_NONE;
             break;
-        case TRAINER_PARKER: // Wolfe Room
-            gActiveBattleRules[0] = BATTLERULE_PERISHCOUNT;
+        case TRAINER_PARKER: // XXX Room
+            gActiveBattleRules[0] = BATTLERULE_NONE;
             gActiveBattleRules[1] = BATTLERULE_NONE;
             gActiveBattleRules[2] = BATTLERULE_NONE;
             break;
-        case TRAINER_GEORGE: // Reposition Room
-            gActiveBattleRules[0] = BATTLERULE_FIRSTMOVEONLY;
+        case TRAINER_GEORGE: // Wolfe Room
+            gActiveBattleRules[0] = BATTLERULE_PERISHCOUNT;
             gActiveBattleRules[1] = BATTLERULE_NONE;
             gActiveBattleRules[2] = BATTLERULE_NONE;
             break;
