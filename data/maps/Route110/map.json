@@ -286,9 +286,9 @@
       "movement_range_x": 0,
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
-      "trainer_sight_or_berry_tree_id": "ITEM_TM_X_SCISSOR",
+      "trainer_sight_or_berry_tree_id": "ITEM_TM_PAYBACK",
       "script": "Common_EventScript_FindItem",
-      "flag": "FLAG_ITEM_TM_X_SCISSOR"
+      "flag": "FLAG_ITEM_TM_PAYBACK"
     },
     {
       "local_id": "LOCALID_CHALLENGE_BIKER",
@@ -511,9 +511,9 @@
       "movement_range_x": 1,
       "movement_range_y": 1,
       "trainer_type": "TRAINER_TYPE_NONE",
-      "trainer_sight_or_berry_tree_id": "ITEM_TM_PAYBACK",
+      "trainer_sight_or_berry_tree_id": "ITEM_TM_U_TURN",
       "script": "Common_EventScript_FindItem",
-      "flag": "FLAG_ITEM_TM_PAYBACK"
+      "flag": "FLAG_ITEM_TM_U_TURN"
     }
   ],
   "warp_events": [
