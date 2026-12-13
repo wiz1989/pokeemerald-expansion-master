@@ -1356,14 +1356,14 @@ Music: Cool
 Double Battle: No
 AI: Basic Trainer
 
-Throh
+Lopunny
 Level: 26
-Ability: Inner Focus
+Ability: Limber
 IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
 - Circle Throw
-- Vital Throw
-- Payback
-- Storm Throw
+- Quick Attack
+- Dizzy Punch
+- Encore
 
 Sharpedo
 Level: 26
@@ -1372,7 +1372,7 @@ IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
 - Roar
 - Swagger
 - Water Pulse
-- Crunch
+- Bite
 
 Arbok
 Level: 26
@@ -1398,14 +1398,14 @@ Ability: Flame Body
 IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
 - Fire Spin
 - Clear Smog
-- Flame Burst
+- Karate Chop
 - Confuse Ray
 
 Dugtrio
 Level: 26
 Ability: Arena Trap
 IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
-- Dig
+- Bulldoze
 - Sucker Punch
 - Sand Tomb
 - Mud Bomb
@@ -1444,13 +1444,13 @@ IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
 - Stomp
 - Bulldoze
 - Astonish
-- Extrasensory
+- Charge Beam
 
 Maractus
 Level: 26
 Ability: Water Absorb
 IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
-- Energy Ball
+- Mega Drain
 - Sucker Punch
 - Pin Missile
 - Growth
@@ -1469,18 +1469,18 @@ Ability: Thick Fat
 Level: 26
 IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
 - Yawn
-- Chip Away
+- Covet
 - Rest
-- Snore
+- Sleep Talk
 
 Basculin
 Ability: Adaptability
 Level: 26
 IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
 - Soak
-- Waterfall
+- Bubble Beam
 - Aqua Jet
-- Ice Beam
+- Icy Wind
 
 Parasect
 Ability: Dry Skin
@@ -1842,7 +1842,7 @@ IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
 - Dragon Rage
 - Dig
 
-Scrafty
+Scraggy
 Level: 26
 Ability: Intimidate
 IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
@@ -1883,7 +1883,7 @@ Level: 26
 Ability: Scrappy
 IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
 - Quick Attack
-- Wing Attack
+- Peck
 - Double Team
 - Endeavor
 
@@ -1905,23 +1905,23 @@ Music: Cool
 Double Battle: No
 AI: Check Bad Move / Try To Faint / Force Setup First Turn
 
-Milotic
+Quagsire
 Level: 26
-Ability: Marvel Scale
+Ability: Water Absorb
 IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
 - Water Pulse
-- Ice Beam
+- Mud Shot
+- Yawn
 - Recover
-- Attract
 
-Bastiodon
+Mawile
 Level: 26
-Ability: Soundproof
+Ability: Intimidate
 IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
-- Take Down
 - Iron Defense
 - Swagger
-- Ancient Power
+- Bite
+- Vise Grip
 
 Cofagrigus
 Level: 26
@@ -19038,7 +19038,7 @@ Ability: Water Absorb
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 - Energy Ball
 - Sucker Punch
-- Pin Missile
+- Bounce
 - Growth
 
 === TRAINER_BERKE ===
@@ -19052,7 +19052,7 @@ Double Battle: No
 AI: Basic Trainer
 
 Snorlax
-Ability: Thick Fat
+Ability: Immunity
 Level: 31
 IVs: 31 HP / 31 Atk / 31 Def / 31 SpA / 31 SpD / 31 Spe
 - Yawn
