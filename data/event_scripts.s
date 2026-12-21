@@ -111,6 +111,20 @@ gStdScripts::
 	.4byte Std_MsgboxPokenav           @ MSGBOX_POKENAV
 gStdScripts_End::
 
+Common_EventScript_ShowNewLevelCapMessage::
+	specialvar VAR_0x8004, Script_GetCurrentLevelCap
+	buffernumberstring STR_VAR_1, VAR_0x8004
+	delay 30
+	playse SE_DING_DONG
+	waitse
+	msgbox Common_Text_LevelCapIncreased, MSGBOX_DEFAULT
+	waitmessage
+	return
+
+Common_Text_LevelCapIncreased:
+	.string "...\p"
+	.string "The level cap has increased to {STR_VAR_1}.$"
+
 	.include "data/maps/PetalburgCity/scripts.inc"
 	.include "data/maps/SlateportCity/scripts.inc"
 	.include "data/maps/MauvilleCity/scripts.inc"

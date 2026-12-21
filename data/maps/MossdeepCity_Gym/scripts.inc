@@ -91,6 +91,7 @@ MossdeepCity_Gym_EventScript_TateAndLizaDefeated::
 	closemessage
 	delay 30
 	setflag FLAG_ENABLE_TATE_AND_LIZA_MATCH_CALL
+	call Common_EventScript_ShowNewLevelCapMessage
 	release
 	end
 

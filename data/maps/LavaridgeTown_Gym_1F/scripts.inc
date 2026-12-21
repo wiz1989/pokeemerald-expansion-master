@@ -75,6 +75,7 @@ LavaridgeTown_Gym_1F_EventScript_FlanneryDefeated::
 	closemessage
 	delay 30
 	setflag FLAG_ENABLE_FLANNERY_MATCH_CALL
+	call Common_EventScript_ShowNewLevelCapMessage
 	release
 	end
 

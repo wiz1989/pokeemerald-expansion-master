@@ -40,6 +40,12 @@ u32 GetCurrentLevelCap(void)
     return MAX_LEVEL;
 }
 
+// required for the specialvar
+u16 Script_GetCurrentLevelCap(void)
+{
+    return GetCurrentLevelCap();
+}
+
 u32 GetSoftLevelCapExpValue(u32 level, u32 expValue)
 {
     static const u32 sExpScalingDown[5] = { 4, 8, 16, 32, 64 };

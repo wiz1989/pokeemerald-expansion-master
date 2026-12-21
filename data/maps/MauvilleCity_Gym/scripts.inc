@@ -108,6 +108,7 @@ MauvilleCity_Gym_EventScript_WattsonDefeated::
 	closemessage
 	delay 30
 	setflag FLAG_ENABLE_WATTSON_MATCH_CALL
+	call Common_EventScript_ShowNewLevelCapMessage
 	release
 	end
 

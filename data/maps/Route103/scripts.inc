@@ -107,6 +107,7 @@ Route103_EventScript_AfterBrendanBattle::
 Route103_EventScript_RivalExit::
 	closemessage
 	setflag FLAG_APPROACHED_FIRST_RIVAL
+	call Common_EventScript_ShowNewLevelCapMessage
 	switch VAR_FACING
 	case DIR_SOUTH, Route103_EventScript_RivalExitFacingSouth
 	case DIR_NORTH, Route103_EventScript_RivalExitFacingNorth
