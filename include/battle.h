@@ -788,9 +788,20 @@ struct BattleStruct
     u8 revealedBattleRuleSlots;
 };
 
+struct AiSetupLoopHistory
+{
+    u8 statStages[NUM_BATTLE_STATS];
+    u16 setupMove;
+    u16 penalizedMove;
+    u8 unproductiveTurns;
+    bool8 snapshotValid;
+    bool8 loweredByOpponent;
+};
+
 struct AiBattleData
 {
     s32 finalScore[MAX_BATTLERS_COUNT][MAX_BATTLERS_COUNT][MAX_MON_MOVES]; // AI, target, moves to make debugging easier
+    struct AiSetupLoopHistory setupLoop[MAX_BATTLERS_COUNT];
     u8 playerStallMons[PARTY_SIZE];
     u8 chosenMoveIndex[MAX_BATTLERS_COUNT];
     u8 chosenTarget[MAX_BATTLERS_COUNT];

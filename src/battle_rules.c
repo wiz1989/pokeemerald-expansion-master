@@ -6,6 +6,7 @@
 #include "malloc.h"
 #include "new_game.h"
 #include "random.h"
+#include "test_runner.h"
 #include "constants/abilities.h"
 #include "constants/battle_rules.h"
 
@@ -759,6 +760,14 @@ void ComputeActiveBattleRules(void)
 {
     u8 i;
     u16 trainerId = gSaveBlock1Ptr->lastTrainerId;
+
+    if (gTestRunnerEnabled)
+    {
+        for (i = 0; i < MAX_CONCURRENT_RULES; i++)
+            gActiveBattleRules[i] = BATTLERULE_NONE;
+        gBattleRulesInitialized = TRUE;
+        return;
+    }
 
     if(IsPartnerTrainerId(trainerId))
         return;

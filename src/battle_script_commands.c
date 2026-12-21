@@ -10578,6 +10578,7 @@ static u32 ChangeStatBuffs(u32 battler, s8 statValue, u32 statId, union StatChan
     if (flags.onlyChecking)
         return STAT_CHANGE_WORKED;
 
+    Ai_RecordSetupLoopStatChange(battler, statValue);
     gBattleMons[battler].statStages[statId] += statValue;
     if (gBattleMons[battler].statStages[statId] < MIN_STAT_STAGE)
         gBattleMons[battler].statStages[statId] = MIN_STAT_STAGE;

@@ -67,6 +67,7 @@ static s32 AI_PowerfulStatus(u32 battlerAtk, u32 battlerDef, u32 move, s32 score
 static s32 AI_DynamicFunc(u32 battlerAtk, u32 battlerDef, u32 move, s32 score);
 static s32 AI_PredictSwitch(u32 battlerAtk, u32 battlerDef, u32 move, s32 score);
 static s32 AI_CheckPpStall(u32 battlerAtk, u32 battlerDef, u32 move, s32 score);
+static s32 AI_PreventSetupLoop(u32 battlerAtk, u32 battlerDef, u32 move, s32 score);
 
 static s32 (*const sBattleAiFuncTable[])(u32, u32, u32, s32) =
 {
@@ -101,7 +102,7 @@ static s32 (*const sBattleAiFuncTable[])(u32, u32, u32, s32) =
     [28] = NULL,                     // AI_FLAG_ASSUME_STAB
     [29] = NULL,                     // AI_FLAG_ASSUME_STATUS_MOVES
     [30] = AI_AttacksPartner,        // AI_FLAG_ATTACKS_PARTNER
-    [31] = NULL,                     // Unused
+    [31] = AI_PreventSetupLoop,      // AI_FLAG_PREVENT_SETUP_LOOP
     [32] = NULL,                     // Unused
     [33] = NULL,                     // Unused
     [34] = NULL,                     // Unused
@@ -517,6 +518,8 @@ void Ai_UpdateSwitchInData(u32 battler)
     u32 side = GetBattlerSide(battler);
     struct AiPartyMon *aiMon = &gAiPartyData->mons[side][gBattlerPartyIndexes[battler]];
 
+    memset(gAiBattleData->setupLoop, 0, sizeof(gAiBattleData->setupLoop));
+
     // See if the switched-in mon has been already in battle
     if (aiMon->wasSentInBattle)
     {
@@ -544,6 +547,7 @@ void Ai_UpdateSwitchInData(u32 battler)
 void Ai_UpdateFaintData(u32 battler)
 {
     struct AiPartyMon *aiMon = &gAiPartyData->mons[GetBattlerSide(battler)][gBattlerPartyIndexes[battler]];
+    memset(gAiBattleData->setupLoop, 0, sizeof(gAiBattleData->setupLoop));
     ClearBattlerMoveHistory(battler);
     ClearBattlerAbilityHistory(battler);
     ClearBattlerItemEffectHistory(battler);
@@ -657,6 +661,81 @@ static void SetBattlerAiMovesData(struct AiLogicData *aiData, u32 battlerAtk, u3
     RestoreBattlerData(battlerAtk);
 }
 
+void Ai_RecordSetupLoopStatChange(u32 battler, s32 statChange)
+{
+    struct AiSetupLoopHistory *history = &gAiBattleData->setupLoop[battler];
+
+    if (!history->snapshotValid || gAiLogicData->aiCalcInProgress
+     || gCurrentActionFuncId != B_ACTION_EXEC_SCRIPT
+     || gCurrentTurnActionNumber >= gBattlersCount
+     || gActionsByTurnOrder[gCurrentTurnActionNumber] != B_ACTION_USE_MOVE)
+        return;
+
+    if (statChange < 0 && !IsBattlerAlly(battler, gBattlerAttacker))
+        history->loweredByOpponent = TRUE;
+    else if (statChange > 0 && battler == gBattlerAttacker
+          && gCurrentMove == gChosenMove
+          && IsBattleMoveStatus(gCurrentMove)
+          && (IsStatRaisingEffect(GetMoveEffect(gCurrentMove)) || IsSetupMove(gCurrentMove)))
+        history->setupMove = gCurrentMove;
+}
+
+static void UpdateSetupLoopHistory(void)
+{
+    u32 battler, stat;
+
+    for (battler = 0; battler < gBattlersCount; battler++)
+    {
+        struct AiSetupLoopHistory *history = &gAiBattleData->setupLoop[battler];
+        s32 progress = 0;
+
+        if (!(gAiThinkingStruct->aiFlags[battler] & AI_FLAG_PREVENT_SETUP_LOOP)
+         || !BattlerHasAi(battler) || !IsBattlerAlive(battler))
+        {
+            memset(history, 0, sizeof(*history));
+            continue;
+        }
+
+        if (history->snapshotValid && history->setupMove != MOVE_NONE && history->loweredByOpponent)
+        {
+            for (stat = STAT_ATK; stat < NUM_BATTLE_STATS; stat++)
+            {
+                s32 change = gBattleMons[battler].statStages[stat] - history->statStages[stat];
+                if ((stat == STAT_ATK && !HasMoveWithCategory(battler, DAMAGE_CATEGORY_PHYSICAL))
+                 || (stat == STAT_SPATK && !HasMoveWithCategory(battler, DAMAGE_CATEGORY_SPECIAL)))
+                    continue;
+
+                // a useful gain can outweigh an unrelated defensive loss.
+                progress += change > 0 ? 2 * change : change;
+            }
+
+            if (progress <= 0)
+            {
+                if (history->penalizedMove != history->setupMove)
+                    history->unproductiveTurns = 0;
+                history->penalizedMove = history->setupMove;
+                if (history->unproductiveTurns < 3)
+                    history->unproductiveTurns++;
+            }
+            else
+            {
+                history->penalizedMove = MOVE_NONE;
+                history->unproductiveTurns = 0;
+            }
+        }
+        else
+        {
+            history->penalizedMove = MOVE_NONE;
+            history->unproductiveTurns = 0;
+        }
+
+        memcpy(history->statStages, gBattleMons[battler].statStages, sizeof(history->statStages));
+        history->snapshotValid = TRUE;
+        history->setupMove = MOVE_NONE;
+        history->loweredByOpponent = FALSE;
+    }
+}
+
 void SetAiLogicDataForTurn(struct AiLogicData *aiData)
 {
     u32 battlerAtk, battlersCount, weather;
@@ -664,6 +743,8 @@ void SetAiLogicDataForTurn(struct AiLogicData *aiData)
     memset(aiData, 0, sizeof(struct AiLogicData));
     if (!(gBattleTypeFlags & BATTLE_TYPE_HAS_AI) && !IsWildMonSmart())
         return;
+
+    UpdateSetupLoopHistory();
 
     // Set delay timer to count how long it takes for AI to choose action/move
     gBattleStruct->aiDelayTimer = gMain.vblankCounter1;
@@ -6632,6 +6713,20 @@ static s32 AI_CheckPpStall(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
 {
     if (!IsOnPlayerSide(battlerAtk))
         score -= PpStallReduction(move, battlerAtk);
+    return score;
+}
+
+static s32 AI_PreventSetupLoop(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
+{
+    struct AiSetupLoopHistory *history = &gAiBattleData->setupLoop[battlerAtk];
+
+    if (score > 0 && move == history->penalizedMove && history->unproductiveTurns != 0)
+    {
+        s32 penalty = history->unproductiveTurns;
+        if (penalty > score)
+            penalty = score;
+        ADJUST_SCORE(-penalty);
+    }
     return score;
 }
 

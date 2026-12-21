@@ -201,3 +201,6 @@ AI will predict what move the player is going to use based on what move it would
 
 ## `AI_FLAG_PP_STALL_PREVENTION`
 This flag aims to prevent the player from PP stalling the AI by switching between immunities. The AI mon's move scores will slowly decay for absorbed moves over time, eventually making its moves unpredictable. More detailed control for this behaviour can be customized in the `ai.h` config file.
+
+## `AI_FLAG_PREVENT_SETUP_LOOP`
+After a battler uses a stat-raising status move and an opponent lowers its stats in the same turn, the AI checks the net changes to its stat stages. If the exchange made little or no useful progress, the AI reduces the score of repeating that move. The penalty grows for consecutive unproductive exchanges and resets when the exchange makes progress or a battler switches or faints.
