@@ -19586,7 +19586,7 @@ Level: 24
 Quiet Nature
 IVs: 12 HP / 12 Atk / 12 Def / 12 SpA / 12 SpD / 12 Spe
 - Water Pulse
-- Mud Shot
+- Mud Bomb
 - Swagger
 - Ancient Power
 
@@ -19636,7 +19636,7 @@ Level: 24
 Quiet Nature
 IVs: 12 HP / 12 Atk / 12 Def / 12 SpA / 12 SpD / 12 Spe
 - Water Pulse
-- Mud Shot
+- Mud Bomb
 - Swagger
 - Ancient Power
 
@@ -19917,8 +19917,8 @@ Modest Nature
 IVs: 6 HP / 6 Atk / 6 Def / 6 SpA / 6 SpD / 6 Spe
 - Flame Charge
 - Quick Attack
-- Sand Attack
-- Double Kick
+- Thunderpunch
+- Brick Break
 
 === TRAINER_MAY_RUSTBORO_TREECKO ===
 Name: MAY
@@ -19957,8 +19957,8 @@ Modest Nature
 IVs: 6 HP / 6 Atk / 6 Def / 6 SpA / 6 SpD / 6 Spe
 - Flame Charge
 - Quick Attack
-- Sand Attack
-- Double Kick
+- Thunderpunch
+- Brick Break
 
 === TRAINER_BRENDAN_ROUTE_110_TREECKO ===
 Name: BRENDAN
@@ -20007,8 +20007,8 @@ Modest Nature
 IVs: 12 HP / 12 Atk / 12 Def / 12 SpA / 12 SpD / 12 Spe
 - Flame Charge
 - Aerial Ace
-- Double Kick
-- Sand Attack
+- Brick Break
+- Thunderpunch
 
 === TRAINER_MAY_ROUTE_110_TREECKO ===
 Name: MAY
@@ -20057,8 +20057,8 @@ Modest Nature
 IVs: 12 HP / 12 Atk / 12 Def / 12 SpA / 12 SpD / 12 Spe
 - Flame Charge
 - Aerial Ace
-- Double Kick
-- Sand Attack
+- Brick Break
+- Thunderpunch
 
 === TRAINER_BRENDAN_ROUTE_119_TREECKO ===
 Name: BRENDAN
@@ -20337,8 +20337,8 @@ Lax Nature
 IVs: 6 HP / 6 Atk / 6 Def / 6 SpA / 6 SpD / 6 Spe
 - Bullet Seed
 - Mega Drain
-- Leer
-- Rock Tomb
+- Pursuit
+- Thunderpunch
 
 === TRAINER_MAY_RUSTBORO_MUDKIP ===
 Name: MAY
@@ -20377,8 +20377,8 @@ Lax Nature
 IVs: 6 HP / 6 Atk / 6 Def / 6 SpA / 6 SpD / 6 Spe
 - Bullet Seed
 - Mega Drain
-- Leer
-- Rock Tomb
+- Pursuit
+- Thunderpunch
 
 === TRAINER_BRENDAN_ROUTE_110_MUDKIP ===
 Name: BRENDAN
@@ -20425,10 +20425,10 @@ Ability: Unburden
 Level: 24
 Quirky Nature
 IVs: 12 HP / 12 Atk / 12 Def / 12 SpA / 12 SpD / 12 Spe
-- Mega Drain
+- Giga Drain
 - Aerial Ace
-- Fury Cutter
 - Substitute
+- Thunderpunch
 
 === TRAINER_MAY_ROUTE_110_MUDKIP ===
 Name: MAY
@@ -20475,10 +20475,10 @@ Ability: Unburden
 Level: 24
 Quirky Nature
 IVs: 12 HP / 12 Atk / 12 Def / 12 SpA / 12 SpD / 12 Spe
-- Mega Drain
+- Giga Drain
 - Aerial Ace
-- Fury Cutter
 - Substitute
+- Thunderpunch
 
 === TRAINER_BRENDAN_ROUTE_119_MUDKIP ===
 Name: BRENDAN
