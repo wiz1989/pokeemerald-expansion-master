@@ -350,7 +350,18 @@ Debug_LevelUp_Cap_Boxes:
 	.string "All Pokémon in PC boxes have been\n"
 	.string "leveled up to the current cap.$"
 
+Debug_MsgLevelCapsDisabled::
+	msgbox Debug_LevelCapsDisabled, MSGBOX_AUTOCLOSE
+	waitmessage
+	releaseall
+	end
+
+Debug_LevelCapsDisabled:
+	.string "Level caps are turned off.$"
+
 Debug_EventScript_LevelUpToCap::
+	specialvar VAR_RESULT, Script_AreLevelCapsEnabled
+	goto_if_eq VAR_RESULT, FALSE, Debug_MsgLevelCapsDisabled
 	special ChoosePartyMon
 	waitstate
 	goto_if_ge VAR_0x8004, PARTY_SIZE, Debug_EventScript_NotLeveledUpMessage

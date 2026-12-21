@@ -123,6 +123,7 @@ static void SetDefaultOptions(void)
     gSaveBlock2Ptr->noBagInBattle = TRUE;
     gSaveBlock2Ptr->dupeClause = TRUE;
     gSaveBlock2Ptr->metLocClause = TRUE;
+    gSaveBlock2Ptr->levelCaps = TRUE;
 
     memset(gSaveBlock3Ptr->metLocations, 0, 32);
     gSaveBlock3Ptr->metLocsInitialized = 1;
@@ -157,6 +158,7 @@ static void SetDefaultOptions_FlygonHG(void)
     gSaveBlock2Ptr->noBagInBattle = TRUE;
     gSaveBlock2Ptr->dupeClause = TRUE;
     gSaveBlock2Ptr->metLocClause = TRUE;
+    gSaveBlock2Ptr->levelCaps = TRUE;
 
     memset(gSaveBlock3Ptr->metLocations, 0, 32);
     gSaveBlock3Ptr->metLocsInitialized = 1;
@@ -209,6 +211,7 @@ void Sav2_ClearSetDefault(void)
         SetDefaultOptions_FlygonHG();
     else
         SetDefaultOptions();
+    SetSaveVersionToCurrent();
 }
 
 void ResetMenuAndMonGlobals(void)
@@ -231,6 +234,7 @@ void NewGameInitData(void)
         SetDefaultOptions_FlygonHG();
     else
         SetDefaultOptions();
+    SetSaveVersionToCurrent();
     gSaveBlock2Ptr->encryptionKey = 0;
     ZeroPlayerPartyMons();
     ZeroEnemyPartyMons();

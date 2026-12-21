@@ -315,6 +315,7 @@ extern const u8 gText_InstaTrigger[];
 extern const u8 gText_ActivateNoCrits[];
 extern const u8 gText_DupeClause[];
 extern const u8 gText_MetLocClause[];
+extern const u8 gText_LevelCaps[];
 
 extern const u8 gText_MaleSymbol[];
 extern const u8 gText_FemaleSymbol[];

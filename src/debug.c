@@ -396,6 +396,7 @@ extern const u8 Debug_MsgAutoRun_Inactive[];
 extern const u8 Debug_MsgMoveReminderInfo[];
 extern const u8 Debug_MsgLevelUp_Cap_Party[];
 extern const u8 Debug_MsgLevelUp_Cap_Boxes[];
+extern const u8 Debug_MsgLevelCapsDisabled[];
 extern const u8 Debug_EventScript_EWRAMCounters[];
 extern const u8 Debug_Follower_NPC_Event_Script[];
 extern const u8 Debug_Follower_NPC_Not_Enabled[];
@@ -1814,6 +1815,13 @@ void DebugAction_LevelUp_Cap(u8 taskId)
 
 static void DebugAction_LevelUp_Cap_Party(u8 taskId)
 {
+    if (!gSaveBlock2Ptr->levelCaps)
+    {
+        Debug_DestroyMenu_Full_Script(taskId, Debug_MsgLevelCapsDisabled);
+        ScriptContext_Enable();
+        return;
+    }
+
     u32 currentCap = GetCurrentLevelCap();
     for (u32 partyslot = 0; partyslot < PARTY_SIZE; partyslot++)
     {
@@ -1836,6 +1844,13 @@ static void DebugAction_LevelUp_Cap_Party(u8 taskId)
 
 static void DebugAction_LevelUp_Cap_Boxes(u8 taskId)
 {
+    if (!gSaveBlock2Ptr->levelCaps)
+    {
+        Debug_DestroyMenu_Full_Script(taskId, Debug_MsgLevelCapsDisabled);
+        ScriptContext_Enable();
+        return;
+    }
+
     LevelBoxesToCap();
 
     Debug_DestroyMenu_Full_Script(taskId, Debug_MsgLevelUp_Cap_Boxes);

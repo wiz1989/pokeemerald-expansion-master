@@ -585,16 +585,20 @@ struct SaveBlock2
              u16 optionsBattleSceneOff:1; // whether battle animations are disabled
              u16 regionMapZoom:1; // whether the map is zoomed in
              //u16 padding1:4;
-             //u16 padding2;
+             // Save version uses existing padding to preserve save layout.
+    /*0x16*/ u8 saveVersionMajor;
+    /*0x17*/ u8 saveVersionMinor;
     /*0x18*/ struct Pokedex pokedex;
-    /*0x90*/ u8 filler_90[0x2];
-             u8 filler_91:6;
+             u8 saveVersionPatch;
+             u8 filler_90;
+             u8 saveVersionInitialized:1;
+             u8 filler_91:5;
              u8 instaRuleTrigger:1;
              u8 activateNoCritRule:1;
     /*0x93*/ u8 firstRun:1;
              u8 concurrentRules:2;
              u8 announceRules:2;
-             u8 padding3:1;
+             u8 levelCaps:1;
              u8 rulesInfo:1;
              u8 dayNightTint:1;
              u8 battleSpeed;

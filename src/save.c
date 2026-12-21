@@ -879,6 +879,49 @@ bool8 WriteSaveBlock1Sector(void)
     return finished;
 }
 
+void SetSaveVersionToCurrent(void)
+{
+    gSaveBlock2Ptr->saveVersionMajor = GAME_VERSION_MAJOR;
+    gSaveBlock2Ptr->saveVersionMinor = GAME_VERSION_MINOR;
+    gSaveBlock2Ptr->saveVersionPatch = GAME_VERSION_PATCH;
+    gSaveBlock2Ptr->saveVersionInitialized = TRUE;
+}
+
+static bool32 IsSaveVersionOlderThan(u8 major, u8 minor, u8 patch)
+{
+    if (gSaveBlock2Ptr->saveVersionMajor != major)
+        return gSaveBlock2Ptr->saveVersionMajor < major;
+    if (gSaveBlock2Ptr->saveVersionMinor != minor)
+        return gSaveBlock2Ptr->saveVersionMinor < minor;
+    return gSaveBlock2Ptr->saveVersionPatch < patch;
+}
+
+static void MigrateSaveVersion(void)
+{
+    bool32 versionInitialized = gSaveBlock2Ptr->saveVersionInitialized;
+    // Development saves could have the option marker before versions were stored.
+    bool32 hasLegacyLevelCapsOption = versionInitialized
+        && gSaveBlock2Ptr->saveVersionMajor == 0
+        && gSaveBlock2Ptr->saveVersionMinor == 0
+        && gSaveBlock2Ptr->saveVersionPatch == 0;
+
+    // Older releases did not store a save version.
+    if (!versionInitialized)
+    {
+        gSaveBlock2Ptr->saveVersionMajor = 0;
+        gSaveBlock2Ptr->saveVersionMinor = 0;
+        gSaveBlock2Ptr->saveVersionPatch = 0;
+    }
+
+    // Apply version-specific migrations before updating the saved version.
+    if (IsSaveVersionOlderThan(1, 1, 3) && !hasLegacyLevelCapsOption)
+        gSaveBlock2Ptr->levelCaps = TRUE;
+
+    gSaveBlock2Ptr->saveVersionInitialized = TRUE;
+    if (IsSaveVersionOlderThan(GAME_VERSION_MAJOR, GAME_VERSION_MINOR, GAME_VERSION_PATCH))
+        SetSaveVersionToCurrent();
+}
+
 u8 LoadGameSave(u8 saveType)
 {
     u8 status;
@@ -895,6 +938,8 @@ u8 LoadGameSave(u8 saveType)
     case SAVE_NORMAL:
     default:
         status = TryLoadSaveSlot(FULL_SAVE_SLOT, gRamSaveSectorLocations);
+        if (status == SAVE_STATUS_OK || status == SAVE_STATUS_ERROR)
+            MigrateSaveVersion();
         CopyPartyAndObjectsFromSave();
         gSaveFileStatus = status;
         gGameContinueCallback = 0;

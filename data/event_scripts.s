@@ -112,6 +112,9 @@ gStdScripts::
 gStdScripts_End::
 
 Common_EventScript_ShowNewLevelCapMessage::
+	specialvar VAR_0x8004, Script_AreLevelCapsEnabled
+	compare VAR_0x8004, 0
+	goto_if_eq Common_EventScript_NopReturn
 	specialvar VAR_0x8004, Script_GetCurrentLevelCap
 	buffernumberstring STR_VAR_1, VAR_0x8004
 	delay 30

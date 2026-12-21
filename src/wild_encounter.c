@@ -499,7 +499,7 @@ void CreateWildMon(u16 species, u8 level)
 
     offsetRandom = Random() % 4;
 
-    if (gSaveBlock2Ptr->harderTrainers)
+    if (gSaveBlock2Ptr->levelCaps && gSaveBlock2Ptr->harderTrainers)
         level = currentLevelCap - offsetFixed - offsetRandom;
     ZeroEnemyPartyMons();
 

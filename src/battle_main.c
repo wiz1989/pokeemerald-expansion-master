@@ -2115,14 +2115,14 @@ u8 CreateNPCTrainerPartyFromTrainer(struct Pokemon *party, const struct Trainer 
 
             //set level
             level = partyData[monIndex].lvl;
-            if (gSaveBlock2Ptr->harderTrainers)
+            if (gSaveBlock2Ptr->levelCaps && gSaveBlock2Ptr->harderTrainers)
             {
                 if (GetTrainerClassFromId(TRAINER_BATTLE_PARAM.opponentA) == TRAINER_CLASS_WINSTRATE)
                     level = currentLevelCap;
                 else if (currentLevelCap > (level + levelOffsetFromCap))
                     level = currentLevelCap - levelOffsetFromCap;
             }
-            else
+            else if (gSaveBlock2Ptr->levelCaps)
             {
                 // Levels of individual trainers have not been adjusted after raising the level caps starting at Norman split.
                 // this offset handles these trainers to save myself a lot of time.
@@ -2467,7 +2467,7 @@ static void CreateRandomGruntParty(struct Trainer *trainer, struct TrainerMon *p
     }
     
     // update level
-    if (gSaveBlock2Ptr->harderTrainers)
+    if (gSaveBlock2Ptr->levelCaps && gSaveBlock2Ptr->harderTrainers)
     {
         if (currentLevelCap > level + levelOffsetFromCap)
             level = currentLevelCap - levelOffsetFromCap;

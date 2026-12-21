@@ -40,10 +40,20 @@ u32 GetCurrentLevelCap(void)
     return MAX_LEVEL;
 }
 
+u32 GetEffectiveLevelCap(void)
+{
+    return gSaveBlock2Ptr->levelCaps ? GetCurrentLevelCap() : MAX_LEVEL;
+}
+
 // required for the specialvar
 u16 Script_GetCurrentLevelCap(void)
 {
     return GetCurrentLevelCap();
+}
+
+u16 Script_AreLevelCapsEnabled(void)
+{
+    return gSaveBlock2Ptr->levelCaps;
 }
 
 u32 GetSoftLevelCapExpValue(u32 level, u32 expValue)
@@ -54,7 +64,7 @@ u32 GetSoftLevelCapExpValue(u32 level, u32 expValue)
     u32 levelDifference;
     u32 currentLevelCap = GetCurrentLevelCap();
 
-    if (B_EXP_CAP_TYPE == EXP_CAP_NONE)
+    if (B_EXP_CAP_TYPE == EXP_CAP_NONE || !gSaveBlock2Ptr->levelCaps)
         return expValue;
 
     if (level < currentLevelCap)

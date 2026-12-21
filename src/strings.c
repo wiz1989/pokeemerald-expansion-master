@@ -1023,6 +1023,7 @@ const u8 gText_InstaTrigger[] = _("INSTA TRIGGER");
 const u8 gText_ActivateNoCrits[] = _("NO-CRITS RULE");
 const u8 gText_DupeClause[] = _("DUPE CLAUSE");
 const u8 gText_MetLocClause[] = _("METLOC CLAUSE");
+const u8 gText_LevelCaps[] = _("LEVEL CAPS");
 const u8 gText_ButtonMode[] = _("BUTTON MODE");
 const u8 gText_TextSpeedSlow[] = _("SLOW");
 const u8 gText_TextSpeedMid[] = _("MID");

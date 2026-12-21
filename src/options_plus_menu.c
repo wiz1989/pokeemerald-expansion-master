@@ -62,6 +62,7 @@ enum
     MENUITEM_NUZLOCKE_NOBAG,
     MENUITEM_NUZLOCKE_DUPE_CLAUSE,
     MENUITEM_NUZLOCKE_METLOC_CLAUSE,
+    MENUITEM_NUZLOCKE_LEVEL_CAPS,
     MENUITEM_NUZLOCKE_CANCEL,
     MENUITEM_NUZLOCKE_COUNT,
 };
@@ -249,6 +250,7 @@ static const struct ItemFunctions sItemFunctionsNuzlocke[MENUITEM_NUZLOCKE_COUNT
     [MENUITEM_NUZLOCKE_NOBAG]         = {DrawChoices_OptionOnOff, ProcessInput_Options_Two},
     [MENUITEM_NUZLOCKE_DUPE_CLAUSE]   = {DrawChoices_OptionOnOff, ProcessInput_Options_Two},
     [MENUITEM_NUZLOCKE_METLOC_CLAUSE] = {DrawChoices_OptionOnOff, ProcessInput_Options_Two},
+    [MENUITEM_NUZLOCKE_LEVEL_CAPS]    = {DrawChoices_OptionOnOff, ProcessInput_Options_Two},
 };
 
 static const u8 *const sOptionMenuItemsNamesVanilla[MENUITEM_VANILLA_COUNT] =
@@ -284,6 +286,7 @@ static const u8 *const sOptionMenuItemsNamesNuzlocke[MENUITEM_NUZLOCKE_COUNT] =
     [MENUITEM_NUZLOCKE_NOBAG]         = gText_NoBagInBattle,
     [MENUITEM_NUZLOCKE_DUPE_CLAUSE]   = gText_DupeClause,
     [MENUITEM_NUZLOCKE_METLOC_CLAUSE] = gText_MetLocClause,
+    [MENUITEM_NUZLOCKE_LEVEL_CAPS]    = gText_LevelCaps,
     [MENUITEM_NUZLOCKE_CANCEL]        = gText_OptionMenuCancel,
 };
 
@@ -339,6 +342,7 @@ static bool8 CheckConditions(int selection)
         case MENUITEM_NUZLOCKE_NOBAG:          return TRUE;
         case MENUITEM_NUZLOCKE_DUPE_CLAUSE:    return TRUE;
         case MENUITEM_NUZLOCKE_METLOC_CLAUSE:  return TRUE;
+        case MENUITEM_NUZLOCKE_LEVEL_CAPS:     return TRUE;
         case MENUITEM_NUZLOCKE_CANCEL:         return TRUE;
         case MENUITEM_NUZLOCKE_COUNT:          return TRUE;
         }
@@ -392,6 +396,7 @@ static const u8 sText_Desc_Permadeath[]         = _("Pokémon cannot be revived.
 static const u8 sText_Desc_NoBag[]              = _("Prevent using the bag in battle.");
 static const u8 sText_Desc_DupeClause[]         = _("Species dupes cannot be caught.");
 static const u8 sText_Desc_MetLocClause[]       = _("Allow only one encounter per\nmet location.");
+static const u8 sText_Desc_LevelCaps[]          = _("Limit max levels for your party,\ntrainers and wild Pokémon.");
 
 static const u8 *const sOptionMenuItemDescriptionsHack[MENUITEM_HACK_COUNT][3] =
 {
@@ -415,6 +420,7 @@ static const u8 *const sOptionMenuItemDescriptionsNuzlocke[MENUITEM_NUZLOCKE_COU
     [MENUITEM_NUZLOCKE_NOBAG]         = {sText_Desc_NoBag,        sText_Desc_NoBag,        sText_Empty},
     [MENUITEM_NUZLOCKE_DUPE_CLAUSE]   = {sText_Desc_DupeClause,   sText_Desc_DupeClause,   sText_Empty},
     [MENUITEM_NUZLOCKE_METLOC_CLAUSE] = {sText_Desc_MetLocClause, sText_Desc_MetLocClause, sText_Empty},
+    [MENUITEM_NUZLOCKE_LEVEL_CAPS]    = {sText_Desc_LevelCaps,    sText_Desc_LevelCaps,    sText_Empty},
     [MENUITEM_NUZLOCKE_CANCEL]        = {sText_Desc_Save,         sText_Empty,             sText_Empty},
 };
 
@@ -686,6 +692,7 @@ void CB2_InitOptionPlusMenu(void)
         sOptions->sel[MENU_NUZLOCKE][MENUITEM_NUZLOCKE_NOBAG]         = gSaveBlock2Ptr->noBagInBattle;
         sOptions->sel[MENU_NUZLOCKE][MENUITEM_NUZLOCKE_DUPE_CLAUSE]   = gSaveBlock2Ptr->dupeClause;
         sOptions->sel[MENU_NUZLOCKE][MENUITEM_NUZLOCKE_METLOC_CLAUSE] = gSaveBlock2Ptr->metLocClause;
+        sOptions->sel[MENU_NUZLOCKE][MENUITEM_NUZLOCKE_LEVEL_CAPS]    = gSaveBlock2Ptr->levelCaps;
 
         sOptions->submenu = MENU_VANILLA;
 
@@ -873,6 +880,7 @@ static void Task_OptionMenuSave(u8 taskId)
     gSaveBlock2Ptr->noBagInBattle = sOptions->sel[MENU_NUZLOCKE][MENUITEM_NUZLOCKE_NOBAG];
     gSaveBlock2Ptr->dupeClause    = sOptions->sel[MENU_NUZLOCKE][MENUITEM_NUZLOCKE_DUPE_CLAUSE];
     gSaveBlock2Ptr->metLocClause  = sOptions->sel[MENU_NUZLOCKE][MENUITEM_NUZLOCKE_METLOC_CLAUSE];
+    gSaveBlock2Ptr->levelCaps     = sOptions->sel[MENU_NUZLOCKE][MENUITEM_NUZLOCKE_LEVEL_CAPS];
 
     VarSet(VAR_BATTLE_SPEED, gSaveBlock2Ptr->battleSpeed);
     VarSet(VAR_ENABLE_DNS, gSaveBlock2Ptr->dayNightTint);
