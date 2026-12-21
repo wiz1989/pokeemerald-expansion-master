@@ -660,6 +660,10 @@ bool32 IsDamageMoveUnusable(struct DamageContext *ctx)
 
     switch (GetMoveEffect(ctx->move))
     {
+    case EFFECT_ENDEAVOR:
+        if (GetNonDynamaxHP(ctx->battlerDef) <= gBattleMons[ctx->battlerAtk].hp)
+            return TRUE;
+        break;
     case EFFECT_DREAM_EATER:
         if (!AI_IsBattlerAsleepOrComatose(ctx->battlerDef))
             return TRUE;

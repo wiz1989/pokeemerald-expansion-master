@@ -932,6 +932,11 @@ static u32 ChooseMoveOrAction_Doubles(u32 battler)
 
 static inline bool32 ShouldConsiderMoveForBattler(u32 battlerAi, u32 battlerDef, u32 move)
 {
+    // hard remove Endeavor from scoring if target at 1HP
+    if (GetMoveEffect(move) == EFFECT_ENDEAVOR
+      && gBattleMons[battlerDef].hp == 1)
+        return FALSE;
+
     if (battlerAi == BATTLE_PARTNER(battlerDef))
     {
         u32 target = GetBattlerMoveTargetType(battlerAi, move);
