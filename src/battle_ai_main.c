@@ -1174,6 +1174,50 @@ void BattleAI_DoAIProcessing_PredictedSwitchin(struct AiThinkingStruct *aiThink,
     }
 }
 
+// encourage Explosion like moves when they would deal at least 50% dmg and there is no decent alternative.
+static bool32 ShouldEncourageExplosion(u32 battlerAtk, u32 battlerDef, u32 move)
+{
+    u32 moveIndex = gAiThinkingStruct->movesetIndex;
+    u32 damage = AI_GetDamage(battlerAtk, battlerDef, moveIndex, AI_ATTACKING, gAiLogicData);
+    u32 targetHp = gBattleMons[battlerDef].hp;
+    u16 *moves = GetMovesArray(battlerAtk);
+
+    if (damage * 2 < targetHp)
+        return FALSE;
+
+    if (HasPartner(battlerAtk)
+     && !(IsAllyProtectingFromMove(battlerAtk, move, gAiLogicData->partnerMove) && !MoveIgnoresProtect(move)))
+    {
+        u32 partner = BATTLE_PARTNER(battlerAtk);
+        u32 partnerDamage = AI_GetDamage(battlerAtk, partner, moveIndex, AI_ATTACKING, gAiLogicData);
+
+        if (partnerDamage * 2 >= gBattleMons[partner].hp)
+            return FALSE;
+    }
+
+    // check if a valid attacking move does at least 1/3rd damage to the target
+    for (u32 i = 0; i < MAX_MON_MOVES; i++)
+    {
+        enum BattleMoveEffects effect;
+        u32 alternativeDamage;
+
+        if (IsMoveUnusable(i, moves[i], gAiLogicData->moveLimitations[battlerAtk])
+         || IsBattleMoveStatus(moves[i])
+         || !ShouldConsiderMoveForBattler(battlerAtk, battlerDef, moves[i]))
+            continue;
+
+        effect = GetMoveEffect(moves[i]);
+        if (effect == EFFECT_EXPLOSION || effect == EFFECT_MISTY_EXPLOSION || effect == EFFECT_FINAL_GAMBIT)
+            continue;
+
+        alternativeDamage = AI_GetDamage(battlerAtk, battlerDef, i, AI_ATTACKING, gAiLogicData);
+        if (alternativeDamage * 3 >= targetHp)
+            return FALSE;
+    }
+
+    return TRUE;
+}
+
 // AI Score Functions
 // AI_FLAG_CHECK_BAD_MOVE - decreases move scores
 static s32 AI_CheckBadMove(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
@@ -1502,6 +1546,10 @@ static s32 AI_CheckBadMove(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
                     ADJUST_SCORE(-10);
                 else
                     ADJUST_SCORE(-1);
+            }
+            else if (ShouldEncourageExplosion(battlerAtk, battlerDef, move))
+            {
+                ADJUST_SCORE(GOOD_EFFECT);
             }
             break;
     // stat raising effects
