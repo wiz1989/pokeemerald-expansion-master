@@ -1424,6 +1424,9 @@ static bool32 HandleEndTurnThirdEventBlock(u32 battler)
                             || gDisableStructs[battler].isFirstTurn == 2
                             || (gChosenActionByBattler[battler] != B_ACTION_USE_ITEM
                              && gChosenActionByBattler[battler] != B_ACTION_THROW_BALL);
+        bool32 delayTruant = (gBattleMons[battler].status1 & STATUS1_SLEEP)
+                            && gProtectStructs[battler].nonVolatileStatusImmobility;
+
         switch (ability)
         {
         case ABILITY_TRUANT: // Not fully accurate but it has to be handled somehow. TODO: Find a better way.
@@ -1435,13 +1438,13 @@ static bool32 HandleEndTurnThirdEventBlock(u32 battler)
         case ABILITY_MOODY:
         case ABILITY_PICKUP:
         case ABILITY_SPEED_BOOST:
-            if ((ability != ABILITY_TRUANT || advanceTruant)
+            if ((ability != ABILITY_TRUANT || (advanceTruant && !delayTruant))
              && AbilityBattleEffects(ABILITYEFFECT_ENDTURN, battler, ability, 0, MOVE_NONE))
                 effect = TRUE;
             break;
         }
 
-        if (advanceTruant && IsTruantBattleRule(battler))
+        if (advanceTruant && !delayTruant && IsTruantBattleRule(battler))
         {
             gDisableStructs[battler].truantCounter ^= 1;
             effect = TRUE;

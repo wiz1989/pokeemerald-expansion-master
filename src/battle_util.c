@@ -4367,7 +4367,9 @@ u32 AbilityBattleEffects(u32 caseID, u32 battler, u32 ability, u32 special, u32 
                 }
                 break;
             case ABILITY_TRUANT:
-                gDisableStructs[gBattlerAttacker].truantCounter ^= 1;
+                if (!(gBattleMons[gBattlerAttacker].status1 & STATUS1_SLEEP)
+                 || !gProtectStructs[gBattlerAttacker].nonVolatileStatusImmobility)
+                    gDisableStructs[gBattlerAttacker].truantCounter ^= 1;
                 break;
             case ABILITY_SLOW_START:
                 if (gDisableStructs[battler].slowStartTimer == gBattleTurnCounter)
