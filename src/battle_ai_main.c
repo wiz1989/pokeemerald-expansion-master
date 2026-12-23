@@ -5580,20 +5580,33 @@ case EFFECT_GUARD_SPLIT:
             ADJUST_SCORE(GOOD_EFFECT);
         break;
     case EFFECT_MAGNET_RISE:
-        if (IsBattlerGrounded(battlerAtk) && HasDamagingMoveOfType(battlerDef, TYPE_ELECTRIC)
-          && !(effectiveness == UQ_4_12(0.0))) // Doesn't resist ground move
+        if (IsBattlerGrounded(battlerAtk)
+          && effectiveness != UQ_4_12(0.0))
         {
+            s32 bonus = 0;
+
             if (AI_IsFaster(battlerAtk, battlerDef, move, predictedMoveSpeedCheck, CONSIDER_PRIORITY)) // Attacker goes first
-           {
+            {
                 if (predictedType == TYPE_GROUND)
-                    ADJUST_SCORE(GOOD_EFFECT); // Cause the enemy's move to fail
-                break;
+                    bonus = GOOD_EFFECT;
             }
             else // Opponent Goes First
             {
                 if (HasDamagingMoveOfType(battlerDef, TYPE_GROUND))
-                    ADJUST_SCORE(DECENT_EFFECT);
-                break;
+                    bonus = DECENT_EFFECT;
+            }
+
+            // additional adjustment for Ground effectiveness
+            if (bonus != 0)
+            {
+                uq4_12_t groundEffectiveness = AI_GetMoveEffectiveness(MOVE_EARTHQUAKE, battlerDef, battlerAtk);
+
+                if (groundEffectiveness > UQ_4_12(1.0))
+                    bonus += WEAK_EFFECT;
+                else if (groundEffectiveness != UQ_4_12(0.0) && groundEffectiveness < UQ_4_12(1.0))
+                    bonus -= WEAK_EFFECT;
+
+                ADJUST_SCORE(bonus);
             }
         }
         break;
