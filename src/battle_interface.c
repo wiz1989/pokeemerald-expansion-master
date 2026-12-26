@@ -198,7 +198,7 @@ static void SpriteCB_StatusSummaryBalls_OnSwitchout(struct Sprite *);
 static u8 GetStatusIconForBattlerId(u8, u8);
 static s32 CalcNewBarValue(s32, s32, s32, s32 *, u8, u16);
 static u8 GetScaledExpFraction(s32, s32, s32, u8);
-static void MoveBattleBarGraphically(u8, u8);
+static void MoveBattleBarGraphically(u8, u8, s32);
 static u8 CalcBarFilledPixels(s32, s32, s32, s32 *, u8 *, u8);
 
 static void SpriteCb_AbilityPopUp(struct Sprite *);
@@ -2121,7 +2121,7 @@ s32 MoveBattleBar(u8 battler, u8 healthboxSpriteId, u8 whichBar, u8 unused)
     }
 
     if (whichBar == EXP_BAR || (whichBar == HEALTH_BAR && !gBattleSpritesDataPtr->battlerData[battler].hpNumbersNoBars))
-        MoveBattleBarGraphically(battler, whichBar);
+        MoveBattleBarGraphically(battler, whichBar, currentBarValue);
 
     if (currentBarValue == -1)
         gBattleSpritesDataPtr->battleBars[battler].currValue = 0;
@@ -2129,25 +2129,34 @@ s32 MoveBattleBar(u8 battler, u8 healthboxSpriteId, u8 whichBar, u8 unused)
     return currentBarValue;
 }
 
-static void MoveBattleBarGraphically(u8 battler, u8 whichBar)
+static void MoveBattleBarGraphically(u8 battler, u8 whichBar, s32 currentBarValue)
 {
     u8 array[8];
-    u8 filledPixelsCount, level;
+    u8 level;
+    u8 hpBarColor;
     u8 barElementId;
     u8 i;
 
     switch (whichBar)
     {
     case HEALTH_BAR:
-        filledPixelsCount = CalcBarFilledPixels(gBattleSpritesDataPtr->battleBars[battler].maxValue,
+        CalcBarFilledPixels(gBattleSpritesDataPtr->battleBars[battler].maxValue,
                             gBattleSpritesDataPtr->battleBars[battler].oldValue,
                             gBattleSpritesDataPtr->battleBars[battler].receivedValue,
                             &gBattleSpritesDataPtr->battleBars[battler].currValue,
                             array, B_HEALTHBAR_PIXELS / 8);
 
-        if (filledPixelsCount > (B_HEALTHBAR_PIXELS * 50 / 100)) // more than 50 % hp
+        if (currentBarValue == -1) // handle uninitialized bar values and read from each battler
+        {
+            currentBarValue = gBattleSpritesDataPtr->battleBars[battler].currValue;
+            if (gBattleSpritesDataPtr->battleBars[battler].maxValue < B_HEALTHBAR_PIXELS)
+                currentBarValue = Q_24_8_TO_INT(currentBarValue);
+        }
+
+        hpBarColor = GetHPBarLevel(currentBarValue, gBattleSpritesDataPtr->battleBars[battler].maxValue);
+        if (hpBarColor >= HP_BAR_GREEN) // more than 50 % hp
             barElementId = HEALTHBOX_GFX_HP_BAR_GREEN;
-        else if (filledPixelsCount > (B_HEALTHBAR_PIXELS * 20 / 100)) // more than 20% hp
+        else if (hpBarColor == HP_BAR_YELLOW) // more than 20% hp
             barElementId = HEALTHBOX_GFX_HP_BAR_YELLOW;
         else
             barElementId = HEALTHBOX_GFX_HP_BAR_RED; // 20 % or less
@@ -2355,12 +2364,11 @@ u8 GetHPBarLevel(s16 hp, s16 maxhp)
     }
     else
     {
-        u8 fraction = GetScaledHPFraction(hp, maxhp, B_HEALTHBAR_PIXELS);
-        if (fraction > (B_HEALTHBAR_PIXELS * 50 / 100)) // more than 50 % hp
+        if (hp * 2 > maxhp) // more than 50 % hp
             result = HP_BAR_GREEN;
-        else if (fraction > (B_HEALTHBAR_PIXELS * 20 / 100)) // more than 20% hp
+        else if (hp * 5 > maxhp) // more than 20% hp
             result = HP_BAR_YELLOW;
-        else if (fraction > 0)
+        else if (hp > 0)
             result = HP_BAR_RED;
         else
             result = HP_BAR_EMPTY;
