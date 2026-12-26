@@ -1875,10 +1875,7 @@ static void ItemMenu_UseOutOfBattle(u8 taskId)
         {
             FillWindowPixelBuffer(WIN_DESCRIPTION, PIXEL_FILL(0));
             ScheduleBgCopyTilemapToVram(0);
-            if (gBagPosition.pocket != POCKET_BERRIES)
-                GetItemFieldFunc(gSpecialVar_ItemId)(taskId);
-            else
-                ItemUseOutOfBattle_Berry(taskId);
+            GetItemFieldFunc(gSpecialVar_ItemId)(taskId);
         }
     }
 }
