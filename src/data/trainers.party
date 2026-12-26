@@ -18655,23 +18655,23 @@ Music: Magma
 Double Battle: No
 AI: Basic Trainer
 
-Mightyena @ Black Glasses
-Level: 26
-Ability: Intimidate
-IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
-- Yawn
-- Swagger
-- Fire Fang
-- Crunch
-
 Gabite @ Smooth Rock
-Level: 27
+Level: 26
 Ability: Rough Skin
 IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
 - Sandstorm
 - Dual Chop
 - Bulldoze
 - Toxic
+
+Mightyena @ Chople Berry
+Level: 27
+Ability: Intimidate
+IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
+- Yawn
+- Super Fang
+- Fire Fang
+- Crunch
 
 Boldore @ Wide Lens
 Level: 27
@@ -18682,14 +18682,14 @@ IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
 - Rock Slide
 - Heavy Slam
 
-Camerupt @ Sitrus Berry
+Camerupt @ Passho Berry
 Level: 28
 Ability: Solid Rock
-IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
+IVs: 24 HP / 25 Atk / 24 Def / 26 SpA / 23 SpD / 25 Spe
 - Amnesia
 - Lava Plume
 - Earth Power
-- Yawn
+- Hidden Power
 
 === TRAINER_MAXIE_MOSSDEEP ===
 Name: MAXIE
