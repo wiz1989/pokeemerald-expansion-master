@@ -880,11 +880,28 @@ void ChooseStarter(void)
 static void CB2_GiveStarter(void)
 {
     u16 starterMon;
+    u8 availableIVs[NUM_STATS];
+    u8 perfectIv = MAX_PER_STAT_IVS;
+    u8 i;
 
     *GetVarPointer(VAR_STARTER_MON) = gSpecialVar_Result;
     starterMon = GetStarterPokemon(gSpecialVar_Result);
     isStarter = TRUE;
     ScriptGiveMon(starterMon, GetCurrentLevelCap(), ITEM_NONE);
+    
+    // set three random IVs to 31
+    for (i = 0; i < NUM_STATS; i++)
+        availableIVs[i] = i;
+
+    for (i = 0; i < 3; i++)
+    {
+        u8 index = Random() % (NUM_STATS - i);
+        u8 perfectIvIndex = availableIVs[index];
+
+        SetMonData(&gPlayerParty[0], MON_DATA_HP_IV + perfectIvIndex, &perfectIv);
+        availableIVs[index] = availableIVs[NUM_STATS - i - 1];
+    }
+
     if (!FlagGet(FLAG_SKIP_INTRO))
     {
         ResetTasks();

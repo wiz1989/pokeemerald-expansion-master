@@ -15770,7 +15770,7 @@
     "LevelMoves": [
       {
         "Level": 1,
-        "Move": "MOVE_THRASH"
+        "Move": "MOVE_SPLASH"
       },
       {
         "Level": 20,
