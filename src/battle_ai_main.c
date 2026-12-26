@@ -1195,7 +1195,7 @@ static bool32 ShouldEncourageExplosion(u32 battlerAtk, u32 battlerDef, u32 move)
             return FALSE;
     }
 
-    // check if a valid attacking move does at least 1/3rd damage to the target
+    // check if a valid attacking move does at least 1/4th damage to the target
     for (u32 i = 0; i < MAX_MON_MOVES; i++)
     {
         enum BattleMoveEffects effect;
@@ -1211,7 +1211,7 @@ static bool32 ShouldEncourageExplosion(u32 battlerAtk, u32 battlerDef, u32 move)
             continue;
 
         alternativeDamage = AI_GetDamage(battlerAtk, battlerDef, i, AI_ATTACKING, gAiLogicData);
-        if (alternativeDamage * 3 >= targetHp)
+        if (alternativeDamage * 4 >= targetHp)
             return FALSE;
     }
 
@@ -1530,7 +1530,12 @@ static s32 AI_CheckBadMove(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
         case EFFECT_EXPLOSION:
         case EFFECT_MISTY_EXPLOSION:
             if (!(gAiThinkingStruct->aiFlags[battlerAtk] & AI_FLAG_WILL_SUICIDE))
-                ADJUST_SCORE(-2);
+            {
+                if (aiData->hpPercents[battlerAtk] > 50)
+                    ADJUST_SCORE(-2);
+                else if (aiData->hpPercents[battlerAtk] > 30)
+                    ADJUST_SCORE(-1);
+            }
 
             if (effectiveness == UQ_4_12(0.0))
             {
@@ -1546,10 +1551,6 @@ static s32 AI_CheckBadMove(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
                     ADJUST_SCORE(-10);
                 else
                     ADJUST_SCORE(-1);
-            }
-            else if (ShouldEncourageExplosion(battlerAtk, battlerDef, move))
-            {
-                ADJUST_SCORE(GOOD_EFFECT);
             }
             break;
     // stat raising effects
@@ -4300,6 +4301,11 @@ static u32 AI_CalcMoveEffectScore(u32 battlerAtk, u32 battlerDef, u32 move)
             if (aiData->hpPercents[battlerAtk] < 50 && AI_RandLessThan(128))
                 ADJUST_SCORE(DECENT_EFFECT);
         }
+        else if (moveEffect == EFFECT_EXPLOSION || moveEffect == EFFECT_MISTY_EXPLOSION)
+        {
+            if (ShouldEncourageExplosion(battlerAtk, battlerDef, move))
+                ADJUST_SCORE(DECENT_EFFECT);
+        }
         break;
     case EFFECT_FINAL_GAMBIT:
         if (gAiThinkingStruct->aiFlags[battlerAtk] & AI_FLAG_WILL_SUICIDE)
@@ -6215,6 +6221,10 @@ static s32 AI_Risky(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
 // Adds score bonus to OHKOs and 2HKOs
 static s32 AI_TryTo2HKO(u32 battlerAtk, u32 battlerDef, u32 move, s32 score)
 {
+    // Explosion exclusion
+    if (GetMoveEffect(move) == EFFECT_EXPLOSION || GetMoveEffect(move) == EFFECT_MISTY_EXPLOSION)
+        return score;
+
     if (IsTargetingPartner(battlerAtk, battlerDef))
         return score;
 
