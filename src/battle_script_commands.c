@@ -13004,6 +13004,8 @@ static void Cmd_tryswapitems(void)
         // check if ability prevents swapping
         else if (GetBattlerAbility(gBattlerTarget) == ABILITY_STICKY_HOLD)
         {
+            if (GetMoveEffect(gCurrentMove) == EFFECT_TRICK)
+                gBattleStruct->moveResultFlags[gBattlerTarget] |= MOVE_RESULT_FAILED;
             gBattlescriptCurrInstr = BattleScript_StickyHoldActivates;
             gLastUsedAbility = gBattleMons[gBattlerTarget].ability;
             RecordAbilityBattle(gBattlerTarget, gLastUsedAbility);
