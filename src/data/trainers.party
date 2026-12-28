@@ -18021,7 +18021,7 @@ IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
 - Overheat
 - Will O Wisp
 - Confuse Ray
-- Hex
+- Energy Ball
 
 Magcargo
 Level: 26
@@ -18034,7 +18034,7 @@ IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
 
 Camerupt @ Sitrus Berry
 Level: 26
-Ability: Anger Point
+Ability: Solid Rock
 IVs: 30 HP / 30 Atk / 30 Def / 30 SpA / 30 SpD / 30 Spe
 - Lava Plume
 - Earth Power
@@ -18070,11 +18070,11 @@ IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
 - Facade
 - Trick
 
-Purugly
+Purugly @ Mirror Herb
 Level: 31
-Ability: Thick Fat
+Ability: Defiant
 IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
-- Fake Out
+- Thunderbolt
 - Swagger
 - U Turn
 - Sucker Punch
@@ -18083,7 +18083,7 @@ Linoone
 Level: 32
 Ability: Pickup
 IVs: 24 HP / 24 Atk / 24 Def / 24 SpA / 24 SpD / 24 Spe
-- Slash
+- Shadow Claw
 - Belly Drum
 - Thunder Wave
 - Headbutt
