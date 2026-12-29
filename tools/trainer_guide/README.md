@@ -32,6 +32,10 @@ fresh export.
 - `excludeMaps` and `excludeTrainers`: map-name patterns and trainer IDs to omit, including known
   postgame encounters and battle facilities.
 - `mandatory` and `optional`: reviewed trainer ID patterns. Unlisted trainers have unknown status.
+  These classifications are retained in the data but are not currently displayed.
+- `linkedDoubles` and `optionalDoubles`: pairs of map object script labels. Optional doubles
+  have separate singles and double views; the other pairs are shown as doubles.
+- `multiBattle`: the Mossdeep Space Center battle script and participant object scripts.
 - `overworld`: trainer ID patterns and overworld graphics for trainers who have no fitting map object.
 
 ## View the page
@@ -42,15 +46,20 @@ python3 -m http.server -d tools/trainer_guide/web 8000
 
 Then open <http://localhost:8000>. Select your current level cap when Level Caps are enabled.
 Publish the contents of `web/` to host it, including the generated data.
+The Mossdeep Space Center entry shows Steven's team separately from the opposing team.
+His levels are fixed by the game, and Bosses+ selects his harder team.
 
 ## Current limits
 
 - Rematch battle commands are not included; later encounters declared as normal battles may appear.
 - Only battles directly declared in map scripts are discovered; dynamically generated encounters and
-  battles declared elsewhere need additional handling, except Gabby & Ty's first four battles.
+  battles declared elsewhere need additional handling, except Gabby & Ty's first four battles and
+  the Mossdeep Space Center multi battle.
 - Grunt pools show every possible species and evolution, not a sampled team.
+- Paired grunts show individual Pokémon exports, not a randomly assembled full-team export.
 - Split evolution variants for other trainers are sampled rather than exhaustive.
 - Story encounters may need an `overworld` override if their battle script is not linked to a map object.
 - Natures which `trainers.party` does not set are shown as "Random", but the game still uses Hardy for them.
   Randomizing them in the game is planned after this tool is finished.
-- Two-trainer double battles are not linked yet, so each trainer has its own Showdown export.
+- Only the configured trainer pairs are linked; the game can also pair other trainers who see the player
+  at the same time.

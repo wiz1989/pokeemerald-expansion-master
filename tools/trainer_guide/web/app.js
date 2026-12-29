@@ -10,7 +10,6 @@ const levelCapsBox = document.getElementById("levelCaps");
 const harderTrainersBox = document.getElementById("harderTrainers");
 const bossUpgradeBox = document.getElementById("bossUpgrade");
 const lilycoveRivalBox = document.getElementById("lilycoveRival");
-const requiredSelect = document.getElementById("required");
 const battleSelect = document.getElementById("battle");
 const searchInput = document.getElementById("search");
 const trainerList = document.getElementById("trainers");
@@ -135,7 +134,7 @@ function exportControls(team, label = "Copy Showdown export") {
     return container;
 }
 
-function gruntPool(slots) {
+function gruntPool(slots, message = "Grunt single battles will always randomize three party members out of the shown pool.") {
     const container = element("div", "grunt-pool");
     const choices = element("p", "variants", "Possible species: ");
     const layout = element("div", "grunt-layout");
@@ -154,8 +153,7 @@ function gruntPool(slots) {
         buttons.push(button);
         choices.append(button);
     });
-    layout.append(detail, element("p", "hint",
-        "Grunt single battles will always randomize three party members out of the shown pool."));
+    layout.append(detail, element("p", "hint", message));
     container.append(choices, layout);
     show(0);
     return container;
@@ -170,10 +168,10 @@ function scenarioKey(split) {
     return levelCapsBox.checked ? `${key}-${split}` : key;
 }
 
-function trainerSection(trainer, location, levelCaps, battles = [trainer]) {
+function trainerSection(trainer, location, levelCaps, battles = [trainer], selectedPlaces = null) {
     const section = element("section", "trainer");
     const header = element("div", "trainer-header");
-    const places = trainer.places.filter(p => p.location === location);
+    const places = selectedPlaces || trainer.places.filter(p => p.location === location);
     header.append(image(trainer.pic, "portrait", ""));
     for (const place of places) {
         if (place.sprite) header.append(image(place.sprite, "overworld", "Overworld sprite"));
@@ -183,8 +181,6 @@ function trainerSection(trainer, location, levelCaps, battles = [trainer]) {
 
     const info = element("div");
     const title = element("h2", "", `${trainer.class} ${trainer.name}`);
-    const requirement = trainer.mandatory === null ? "Requirement unknown" : trainer.mandatory ? "Mandatory" : "Optional";
-    title.append(element("span", "badge", requirement));
     if (trainer.double) title.append(element("span", "badge", "Double battle"));
     const maps = new Set(places.map(p => mapName(p.map)));
     const cap = !levelCapsBox.checked ? "Level caps off" :
@@ -224,6 +220,109 @@ function trainerSection(trainer, location, levelCaps, battles = [trainer]) {
     return section;
 }
 
+function linkedBattleSection(link, trainers, partner, levelCaps) {
+    const section = element("section", "trainer");
+    const header = element("div", "trainer-header");
+    for (const [index, trainer] of trainers.entries()) {
+        header.append(image(trainer.pic, "portrait", ""));
+        const place = trainer.places.find(p => p.script === link.scripts[index] && p.map === link.map);
+        if (place.sprite) header.append(image(place.sprite, "overworld", "Overworld sprite"));
+    }
+    const info = element("div");
+    const title = element("h2", "", trainers.map(t => `${t.class} ${t.name}`).join(" & "));
+    title.append(element("span", "badge", "Two-trainer battle"));
+    const split = capSelect.value === "" ? null : Number(capSelect.value);
+    const cap = !levelCapsBox.checked ? "Level caps off" :
+        split === null ? "Level cap not set" : `Level cap ${levelCaps[split]}`;
+    info.append(title, element("p", "map", `${mapName(link.map)} · ${cap}`));
+    if (partner) info.append(element("p", "", `Your ally: ${partner.name}`));
+    header.append(info);
+    section.append(header);
+
+    let mode = battleSelect.value === "single" && link.optional ? "single" : "double";
+    const content = element("div");
+    const choices = element("p", "variants", "Battle: ");
+    const buttons = [];
+
+    const show = () => {
+        buttons.forEach(([button, value]) => button.setAttribute("aria-pressed", value === mode));
+        content.replaceChildren();
+        if (levelCapsBox.checked && split === null) {
+            content.append(element("p", "warning", "Choose your current level cap to see these teams."));
+            return;
+        }
+
+        const key = scenarioKey(split);
+        const parties = trainers.map(trainer => mode === "double"
+            ? trainer.pairedTeams[trainer.pairedScenarios[key]]
+            : trainer.teams[trainer.scenarios[key]]);
+        const sharedPool = mode === "double" && parties.every(team => team.randomSpecies)
+            && JSON.stringify(parties[0].party) === JSON.stringify(parties[1].party);
+        if (mode === "double" && !sharedPool && parties.every(team => team.randomSpecies)) {
+            content.append(element("p", "hint",
+                "Grunt double battles will always randomize four party members out of the shown pools."));
+        }
+        const combined = [];
+        for (const [index, trainer] of trainers.entries()) {
+            if (sharedPool && index === 1) continue;
+            const block = element("div", "linked-party");
+            block.append(element("h3", "", sharedPool ? "Both grunts" : `${trainer.class} ${trainer.name}`));
+            const { party: slots, randomSpecies } = parties[index];
+            if (randomSpecies) {
+                let message;
+                if (mode === "single") {
+                    message = "Grunt single battles will always randomize three party members out of the shown pool.";
+                } else if (sharedPool) {
+                    message = "Grunt double battles will always randomize four party members out of the shown pool.";
+                } else {
+                    message = "This grunt contributes two randomized party members from the shown pool.";
+                }
+                block.append(gruntPool(slots, message));
+            } else {
+                const team = mode === "double" ? combined : [];
+                const offset = team.length;
+                const party = element("div", "party");
+                party.append(...slots.map((variants, slot) => monCard(variants, team, offset + slot)));
+                block.append(party);
+                if (mode === "single") block.append(exportControls(team));
+            }
+            content.append(block);
+        }
+        if (mode === "double" && combined.length) {
+            const label = parties.some(team => team.randomSpecies)
+                ? "Copy known opponent Pokémon" : "Copy combined Showdown export";
+            content.append(exportControls(combined, label));
+        }
+        if (partner) {
+            const block = element("div", "linked-party");
+            block.append(element("h3", "", `Your ally: ${partner.name}`),
+                image(partner.pic, "portrait", "Steven"));
+            const allyPlace = partner.places.find(p => p.map === link.map);
+            if (allyPlace && allyPlace.sprite) block.append(image(allyPlace.sprite, "overworld", "Overworld sprite"));
+            const team = [];
+            const party = element("div", "party");
+            const slots = partner.pairedTeams[partner.pairedScenarios[key]].party;
+            party.append(...slots.map((variants, slot) => monCard(variants, team, slot)));
+            block.append(party, exportControls(team, "Copy ally Showdown export"));
+            content.append(block);
+        }
+    };
+
+    if (link.optional) {
+        for (const [value, label] of [["single", "Singles"], ["double", "Double"]]) {
+            const button = element("button", "", label);
+            button.type = "button";
+            button.addEventListener("click", () => { mode = value; show(); });
+            buttons.push([button, value]);
+            choices.append(button);
+        }
+        section.append(choices);
+    }
+    section.append(content);
+    show();
+    return section;
+}
+
 // The rival is the character the player did not pick.
 function isPlayersRival(rival) {
     const name = { BOY: "MAY", GIRL: "BRENDAN" }[genderSelect.value];
@@ -231,8 +330,6 @@ function isPlayersRival(rival) {
 }
 
 function matchesFilters(trainer) {
-    const requirement = trainer.mandatory === null ? "unknown" : trainer.mandatory ? "mandatory" : "optional";
-    if (requiredSelect.value && requirement !== requiredSelect.value) return false;
     if (battleSelect.value && trainer.double !== (battleSelect.value === "double")) return false;
     const search = searchInput.value.trim().toLowerCase();
     return `${trainer.class} ${trainer.name}`.toLowerCase().includes(search);
@@ -248,12 +345,36 @@ function render(data) {
         return;
     }
 
-    const trainers = data.trainers.filter(t => t.places.some(p => p.location === location) && matchesFilters(t));
+    const byId = new Map(data.trainers.map(trainer => [trainer.id, trainer]));
+    const links = data.linkedBattles.filter(link => link.location === location);
+    const byScript = new Map(links.flatMap(link => link.scripts.map(script => [script, link])));
+    const visited = new Set();
+    const trainers = data.trainers.filter(t => !t.partner && t.places.some(p => p.location === location));
     const visible = trainers.filter(t => !t.rival || isPlayersRival(t.rival));
-    const gabbyBattles = visible.filter(t => t.gabbyBattle).sort((a, b) => a.gabbyBattle - b.gabbyBattle);
-    const sections = visible.filter(t => !t.gabbyBattle || t === gabbyBattles[0])
-        .map(t => trainerSection(t, location, data.levelCaps, t.gabbyBattle ? gabbyBattles : [t]));
-    if (trainers.some(t => t.rival) && !(genderSelect.value && starterSelect.value)) {
+    const gabbyBattles = visible.filter(t => t.gabbyBattle && matchesFilters(t))
+        .sort((a, b) => a.gabbyBattle - b.gabbyBattle);
+    const sections = [];
+    for (const trainer of visible) {
+        const places = trainer.places.filter(p => p.location === location);
+        for (const place of places) {
+            const link = byScript.get(place.script);
+            if (!link || visited.has(link)) continue;
+            visited.add(link);
+            const pair = link.trainers.map(id => byId.get(id));
+            const partner = link.partner ? byId.get(link.partner) : null;
+            const search = searchInput.value.trim().toLowerCase();
+            const matchesName = [...pair, ...(partner ? [partner] : [])]
+                .some(t => `${t.class} ${t.name}`.toLowerCase().includes(search));
+            const matchesBattle = battleSelect.value !== "single" || link.optional;
+            if (matchesName && matchesBattle) sections.push(linkedBattleSection(link, pair, partner, data.levelCaps));
+        }
+        const unlinked = places.filter(place => !byScript.has(place.script));
+        if (unlinked.length && matchesFilters(trainer) && (!trainer.gabbyBattle || trainer === gabbyBattles[0])) {
+            sections.push(trainerSection(trainer, location, data.levelCaps,
+                trainer.gabbyBattle ? gabbyBattles : [trainer], unlinked));
+        }
+    }
+    if (trainers.some(t => t.rival && matchesFilters(t)) && !(genderSelect.value && starterSelect.value)) {
         sections.unshift(element("p", "warning",
             "You can meet your rival here. Choose your character and starter to see the team."));
     }
@@ -292,7 +413,7 @@ async function start() {
             render(data);
         });
     }
-    for (const input of [locationSelect, requiredSelect, battleSelect]) {
+    for (const input of [locationSelect, battleSelect]) {
         input.addEventListener("change", () => render(data));
     }
     searchInput.addEventListener("input", () => render(data));

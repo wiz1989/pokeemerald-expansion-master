@@ -6,10 +6,12 @@
 #include "battle.h"
 #include "battle_main.h"
 #include "battle_setup.h"
+#include "battle_tower.h"
 #include "battle_util.h"
 #include "caps.h"
 #include "data.h"
 #include "decompress.h"
+#include "difficulty.h"
 #include "event_data.h"
 #include "event_object_movement.h"
 #include "item.h"
@@ -22,6 +24,7 @@
 #include "sprite.h"
 #include "trainer_export.h"
 #include "constants/characters.h"
+#include "constants/battle_partner.h"
 #include "constants/flags.h"
 #include "constants/maps.h"
 #include "constants/opponents.h"
@@ -39,6 +42,9 @@
 const volatile u16 gTrainerExportIds[1024] = {TRAINER_NONE};
 // Whether each corresponding trainer is encountered in Petalburg Gym.
 const volatile u8 gTrainerExportPetalburgGym[1024] = {0};
+// Primary opponent for a two-trainer battle, or TRAINER_NONE for single-only entries.
+const volatile u16 gTrainerExportPrimary[1024] = {TRAINER_NONE};
+const volatile u8 gTrainerExportMulti[1024] = {0};
 // Overworld graphics to export, ending with 0xFFFF.
 const volatile u16 gTrainerExportGfxIds[256] = {0xFFFF};
 const volatile u8 gTrainerExportSkipImages = FALSE;
@@ -266,12 +272,12 @@ static void ExportTrainerInfo(u16 trainerId)
 {
     u32 pic = GetTrainerPicFromId(trainerId);
 
-    EXPORT_PRINT("TG {\"type\":\"trainer\",\"id\":%d,\"name\":\"%s\",\"class\":\"%s\",\"double\":%d,\"pic\":%d}",
+    EXPORT_PRINT("TG {\"type\":\"trainer\",\"id\":%d,\"name\":\"%s\",\"class\":\"%s\",\"double\":%d,\"pic\":%d,\"boss\":%d,\"winstrate\":%d}",
                  trainerId,
                  Hex(GetTrainerNameFromId(trainerId)),
                  Hex(gTrainerClasses[GetTrainerClassFromId(trainerId)].name),
                  GetTrainerBattleType(trainerId) == TRAINER_BATTLE_TYPE_DOUBLES,
-                 pic);
+                 pic, IsBossTrainer(trainerId), GetTrainerClassFromId(trainerId) == TRAINER_CLASS_WINSTRATE);
     ExportTrainerPic(pic);
 }
 
@@ -317,20 +323,26 @@ static void ExportGruntPool(u16 trainerId)
         ExportGruntEvolution(trainerId, species[i], species[i], level, &slot, 0);
 }
 
-static void ExportTeam(u16 trainerId)
+static void ExportTeam(u16 trainerId, u16 primary, bool32 paired, bool32 multi)
 {
     u32 i, j, seed, rolls, partySize, trainerClass, hash;
     u32 seen[PARTY_SIZE][MAX_VARIANTS];
     u32 seenCount[PARTY_SIZE] = {0};
-    bool32 isDouble = GetTrainerBattleType(trainerId) == TRAINER_BATTLE_TYPE_DOUBLES;
+    bool32 partner = IsPartnerTrainerId(trainerId);
+    bool32 isDouble = paired || GetTrainerBattleType(trainerId) == TRAINER_BATTLE_TYPE_DOUBLES;
     bool32 randomSpecies;
 
     gBattleTypeFlags = BATTLE_TYPE_TRAINER | (isDouble ? BATTLE_TYPE_DOUBLE : 0);
-    TRAINER_BATTLE_PARAM.opponentA = trainerId;
+    if (paired)
+        gBattleTypeFlags |= BATTLE_TYPE_TWO_OPPONENTS;
+    if (multi)
+        gBattleTypeFlags |= BATTLE_TYPE_MULTI | BATTLE_TYPE_INGAME_PARTNER;
+    TRAINER_BATTLE_PARAM.opponentA = primary;
     trainerClass = GetTrainerClassFromId(trainerId);
     randomSpecies = gSaveBlock2Ptr->harderTrainers && (IsAquaGrunt(trainerClass) || IsMagmaGrunt(trainerClass));
 
-    EXPORT_PRINT("TG {\"type\":\"team\",\"id\":%d,\"randomSpecies\":%d}", trainerId, randomSpecies);
+    EXPORT_PRINT("TG {\"type\":\"team\",\"id\":%d,\"paired\":%d,\"partner\":%d,\"randomSpecies\":%d}",
+                 trainerId, paired, partner, randomSpecies);
 
     if (randomSpecies)
     {
@@ -344,16 +356,36 @@ static void ExportTeam(u16 trainerId)
     for (seed = 0; seed < rolls; seed++)
     {
         SeedRng(seed);
-        partySize = TrainerExport_CreateParty(gEnemyParty, trainerId);
+        if (partner)
+        {
+            const struct Trainer *ally = &gBattlePartners[GetBattlePartnerDifficultyLevel(trainerId)]
+                                                        [trainerId - TRAINER_PARTNER(PARTNER_NONE)];
+            FillPartnerParty(trainerId);
+            partySize = min(ally->partySize, PARTY_SIZE / 2);
+            for (i = 0; i < partySize; i++)
+            {
+                struct Pokemon *mon = &gPlayerParty[PARTY_SIZE / 2 + i];
+                u32 personality = GetMonData(mon, MON_DATA_PERSONALITY);
+                TrainerExport_RecordGenders(i, &ally->party[i], GetMonData(mon, MON_DATA_SPECIES),
+                                            personality, personality >> 8);
+            }
+        }
+        else
+        {
+            partySize = TrainerExport_CreateParty(gEnemyParty, trainerId);
+            if (paired)
+                partySize = min(partySize, PARTY_SIZE / 2);
+        }
         for (i = 0; i < partySize; i++)
         {
-            hash = VariantHash(&gEnemyParty[i]);
+            struct Pokemon *mon = partner ? &gPlayerParty[PARTY_SIZE / 2 + i] : &gEnemyParty[i];
+            hash = VariantHash(mon);
             for (j = 0; j < seenCount[i] && seen[i][j] != hash; j++)
                 ;
             if (j == seenCount[i] && j < MAX_VARIANTS)
             {
                 seen[i][seenCount[i]++] = hash;
-                PrintMon(i, i, &gEnemyParty[i]);
+                PrintMon(i, i, mon);
             }
         }
     }
@@ -372,7 +404,10 @@ static void ExportScenario(u32 split)
     {
         gSaveBlock1Ptr->location.mapGroup = gTrainerExportPetalburgGym[i] ? MAP_GROUP(MAP_PETALBURG_CITY_GYM) : -1;
         gSaveBlock1Ptr->location.mapNum = gTrainerExportPetalburgGym[i] ? MAP_NUM(MAP_PETALBURG_CITY_GYM) : -1;
-        ExportTeam(gTrainerExportIds[i]);
+        if (!IsPartnerTrainerId(gTrainerExportIds[i]))
+            ExportTeam(gTrainerExportIds[i], gTrainerExportIds[i], FALSE, FALSE);
+        if (gTrainerExportPrimary[i] != TRAINER_NONE)
+            ExportTeam(gTrainerExportIds[i], gTrainerExportPrimary[i], TRUE, gTrainerExportMulti[i]);
     }
 }
 

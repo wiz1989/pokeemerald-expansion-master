@@ -48,6 +48,7 @@ def map_objects(map_names):
         map_data = json.loads(read(f"data/maps/{map_name}/map.json"))
         for local_id, event in enumerate(map_data.get("object_events", []), start=1):
             place = {"map": map_name, "localId": local_id, "x": event["x"], "y": event["y"],
+                     "script": event.get("script"),
                      "graphics": event.get("graphics_id"), "location": map_data["region_map_section"]}
             objects.setdefault(event.get("script"), []).append(place)
     return objects
@@ -81,7 +82,7 @@ def scan_map(map_name, objects):
             raise ValueError(f"Unrecognized trainer battle in {path}: {line}")
         places = trainers.setdefault(trainer_id, [])
         # Battles started by story scripts have no map object of their own.
-        fallback = {"map": map_name, "localId": None, "x": None, "y": None, "graphics": None,
+        fallback = {"map": map_name, "localId": None, "x": None, "y": None, "script": None, "graphics": None,
                     "location": map_data["region_map_section"]}
         for place in objects.get(label, [fallback]):
             if place not in places:
@@ -94,16 +95,20 @@ def scan_map(map_name, objects):
     return map_data["region_map_section"], trainers
 
 
-def collect_trainers(config):
-    """Returns the trainers of the configured maps in guide order."""
-    trainers = {}
+def configured_maps(config):
     entries = config["maps"]
     if config.get("includeAllMaps"):
         groups = json.loads(read("data/maps/map_groups.json"))
         entries = [name for group in groups["group_order"] for name in groups[group]]
-    entries = [entry for entry in entries if not any(
+    return [entry for entry in entries if not any(
         re.search(pattern, entry if isinstance(entry, str) else entry["map"])
         for pattern in config.get("excludeMaps", []))]
+
+
+def collect_trainers(config):
+    """Returns the trainers of the configured maps in guide order."""
+    trainers = {}
+    entries = configured_maps(config)
     map_names = [entry if isinstance(entry, str) else entry["map"] for entry in entries]
     objects = map_objects(map_names)
     shared = read("data/scripts/gabby_and_ty.inc")
@@ -147,6 +152,94 @@ def collect_trainers(config):
                 if place not in trainer["places"]:
                     trainer["places"].append(place.copy())
     return trainers
+
+
+def collect_linked_battles(config, trainers):
+    """Resolve reviewed object scripts to distinct trainer IDs and locations."""
+    entries = configured_maps(config)
+    included_maps = {entry if isinstance(entry, str) else entry["map"] for entry in entries}
+    filtered_maps = {entry["map"]: entry["onlyTrainers"] for entry in entries
+                     if isinstance(entry, dict) and "onlyTrainers" in entry}
+    groups = json.loads(read("data/maps/map_groups.json"))
+    all_objects = map_objects([name for group in groups["group_order"] for name in groups[group]])
+    unfiltered_config = {**config, "excludeTrainers": [],
+                         "maps": [entry if isinstance(entry, str) else entry["map"] for entry in config["maps"]]}
+    unfiltered = collect_trainers(unfiltered_config)
+    all_trainers_by_script = {}
+    for trainer in unfiltered.values():
+        for place in trainer["places"]:
+            if place["script"]:
+                all_trainers_by_script.setdefault(place["script"], []).append(trainer["id"])
+    by_script = {}
+    for trainer in trainers.values():
+        for place in trainer["places"]:
+            if place["script"]:
+                by_script.setdefault(place["script"], []).append((trainer["id"], place))
+
+    links = []
+    seen = set()
+    for key in ("linkedDoubles", "optionalDoubles"):
+        for scripts in config[key]:
+            if len(scripts) != 2 or any(script in seen for script in scripts):
+                raise ValueError(f"Invalid or duplicate linked scripts: {scripts}")
+            seen.update(scripts)
+            objects = [all_objects.get(script, []) for script in scripts]
+            if (any(len(places) != 1 for places in objects)
+                    or objects[0][0]["map"] != objects[1][0]["map"]):
+                raise ValueError(f"Linked scripts must have one object each on the same map: {scripts}")
+            if objects[0][0]["map"] not in included_maps:
+                continue
+            missing = [script for script in scripts if not by_script.get(script)]
+            if missing:
+                pattern = filtered_maps.get(objects[0][0]["map"], "")
+                for script in missing:
+                    candidates = all_trainers_by_script.get(script, [])
+                    if (len(candidates) != 1
+                            or (candidates[0] not in config.get("excludeTrainers", [])
+                                and re.match(pattern, candidates[0]))):
+                        raise ValueError(f"Cannot resolve linked trainer for {script}")
+                continue
+            resolved = []
+            for script in scripts:
+                matches = by_script.get(script, [])
+                if len(matches) != 1:
+                    raise ValueError(f"Expected one trainer object for {script}, found {len(matches)}")
+                resolved.append(matches[0])
+            (first, first_place), (second, second_place) = resolved
+            if first == second or first_place["map"] != second_place["map"]:
+                raise ValueError(f"Linked trainers must be distinct and on the same map: {scripts}")
+            for trainer_id in (first, second):
+                if "pairedPrimary" in trainers[trainer_id]:
+                    raise ValueError(f"{trainer_id} belongs to more than one linked battle")
+                trainers[trainer_id]["pairedPrimary"] = first
+            links.append({"scripts": scripts, "trainers": [first, second], "map": first_place["map"],
+                          "location": first_place["location"], "optional": key == "optionalDoubles"})
+
+    special = config["multiBattle"]
+    if special["map"] not in included_maps:
+        return links
+    path = f"data/maps/{special['map']}/scripts.inc"
+    match = re.search(rf"^{re.escape(special['script'])}::\s*\n\s*multi_2_vs_2\s+"
+                      r"(TRAINER_\w+)\s*,[^,]+,\s*(TRAINER_\w+)\s*,[^,]+,\s*(PARTNER_\w+)",
+                      read(path), re.M)
+    if not match:
+        raise ValueError(f"Cannot resolve multi battle {special['script']} in {path}")
+    first, second, partner = match.groups()
+    pattern = filtered_maps.get(special["map"])
+    if (any(trainer_id in config.get("excludeTrainers", []) for trainer_id in (first, second, partner))
+            or (pattern is not None and not all(re.match(pattern, trainer_id) for trainer_id in (first, second)))):
+        return links
+    scripts = special["opponentScripts"] + [special["partnerScript"]]
+    objects = map_objects([special["map"]])
+    for trainer_id, script in zip((first, second, partner), scripts):
+        places = objects.get(script, [])
+        if len(places) != 1 or trainer_id in trainers:
+            raise ValueError(f"Expected one new multi-battle participant for {script} ({trainer_id})")
+        trainers[trainer_id] = {"id": trainer_id, "places": [places[0].copy()], "pairedPrimary": first,
+                                "multi": True, "partner": trainer_id == partner}
+    links.append({"scripts": scripts[:2], "trainers": [first, second], "partner": partner,
+                  "map": special["map"], "location": objects[scripts[0]][0]["location"], "optional": False})
+    return links
 
 
 def resolve_graphics(config, trainers):
@@ -267,7 +360,8 @@ def parse_records(records):
             if record["levelCaps"]:
                 level_caps[record["split"]] = record["levelCap"]
         elif kind == "team":
-            team = teams[record["id"]] = {"randomSpecies": bool(record["randomSpecies"]), "party": {}}
+            team = teams[(record["id"], bool(record["paired"]))] = {
+                "randomSpecies": bool(record["randomSpecies"]), "partner": bool(record["partner"]), "party": {}}
         elif kind == "image":
             image = images.setdefault(record.pop("key"), {**record, "palette": b"", "pixels": b""})
             image["palette"] = image["pixels"] = b""
@@ -275,7 +369,8 @@ def parse_records(records):
             image[kind] += bytes.fromhex(record["data"])
         elif kind == "trainer":
             parsed.append({"number": record["id"], "name": text(record["name"]), "class": text(record["class"]),
-                           "double": bool(record["double"]), "pic": f"data/images/front{record['pic']}.png"})
+                           "double": bool(record["double"]), "pic": f"data/images/front{record['pic']}.png",
+                           "boss": bool(record["boss"]), "winstrate": bool(record["winstrate"])})
         elif kind == "mon":
             species = text(record["species"])
             mon = {"species": species, "level": record["level"], "pic": f"data/images/mon{record['pic']}.png",
@@ -290,7 +385,7 @@ def parse_records(records):
         elif kind == "trait":
             mon.update({key: text(value) for key, value in record.items()})
             # Hardy is what the game uses for natures which trainers.party does not set.
-            if mon["nature"] == "Hardy":
+            if mon["nature"] == "Hardy" and not team["partner"]:
                 mon["nature"] = None
         elif kind == "move":
             mon["moves"].append(text(record["name"]))
@@ -318,10 +413,11 @@ def image_paths(trainer):
     for place in trainer["places"]:
         if place["sprite"]:
             yield place["sprite"]
-    for team in trainer["teams"]:
-        for variants in team["party"]:
-            for mon in variants:
-                yield mon["pic"]
+    for teams in (trainer["teams"], trainer.get("pairedTeams", [])):
+        for team in teams:
+            for variants in team["party"]:
+                for mon in variants:
+                    yield mon["pic"]
 
 
 def main():
@@ -333,8 +429,13 @@ def main():
 
     config = json.loads((TOOL_DIR / "config.json").read_text(encoding="utf-8"))
     trainers = collect_trainers(config)
+    links = collect_linked_battles(config, trainers)
     graphics = resolve_graphics(config, trainers)
     numbers = constants("include/constants/opponents.h", "TRAINER_")
+    partner_base = int(re.search(r"^#define MAX_TRAINERS_COUNT\s+(\d+)",
+                                 read("include/constants/opponents.h"), re.M).group(1))
+    numbers.update({name: partner_base + number for name, number in
+                    constants("include/constants/battle_partner.h", "PARTNER_").items()})
     IMAGE_DIR.mkdir(parents=True, exist_ok=True)
     level_caps = None
     fingerprint = {
@@ -379,8 +480,13 @@ def main():
         trainer["mandatory"] = True if mandatory else False if optional else None
         previous = cached.get(trainer["id"])
         old_contexts = {place["map"] == "PetalburgCity_Gym" for place in previous["places"]} if previous else set()
-        if previous and contexts == old_contexts:
-            trainer.update({key: previous[key] for key in ("name", "class", "double", "pic", "teams", "scenarios")})
+        if (previous and contexts == old_contexts
+                and previous.get("pairedPrimary") == trainer.get("pairedPrimary")
+                and previous.get("multi") == trainer.get("multi")):
+            keys = ("name", "class", "double", "pic", "boss", "winstrate", "teams", "scenarios")
+            trainer.update({key: previous[key] for key in keys})
+            if trainer.get("pairedPrimary"):
+                trainer.update({key: previous[key] for key in ("pairedTeams", "pairedScenarios")})
         else:
             entries.append(trainer)
 
@@ -400,6 +506,9 @@ def main():
         records = run_rom(args.elf.resolve(), args.rom_test, {
             "gTrainerExportIds": pack(ids + [0], 2),
             "gTrainerExportPetalburgGym": pack(gym, 1),
+            "gTrainerExportPrimary": pack([numbers[t["pairedPrimary"]] if "pairedPrimary" in t else 0
+                                           for t in batch], 2),
+            "gTrainerExportMulti": pack([int(t.get("multi", False)) for t in batch], 1),
             "gTrainerExportGfxIds": pack((graphics if start == 0 and not args.fast else []) + [0xFFFF], 2),
             "gTrainerExportSkipImages": pack([int(args.fast)], 1),
         })
@@ -414,8 +523,11 @@ def main():
                 batch = entries[start:start + BATCH_SIZE]
                 # Six option sets have a team per cap; six more have level caps off.
                 expected = 6 * len(batch_caps) + 6
+                expected_teams = {(number, paired) for trainer, number in zip(batch, ids)
+                                  for paired in ((True,) if trainer.get("partner") else
+                                                 (False, True) if trainer.get("pairedPrimary") else (False,))}
                 if ([entry["number"] for entry in parsed] != ids or len(scenarios) != expected
-                        or any(list(teams) != ids for teams in scenarios.values())
+                        or any(set(teams) != expected_teams for teams in scenarios.values())
                         or (level_caps is not None and batch_caps != level_caps)):
                     sys.exit(f"Export incomplete: got {len(parsed)} of {len(ids)} trainers and {len(scenarios)} scenarios")
                 level_caps = batch_caps
@@ -427,25 +539,35 @@ def main():
                     trainer.update(entry)
                     if "rival" in trainer:
                         trainer["class"] = "RIVAL"
-                    # Many scenarios result in the same team, so each team is only stored once.
-                    unique = {}
-                    trainer["scenarios"] = {}
-                    for key, teams in scenarios.items():
-                        source = teams[number]
-                        party = source["party"]
-                        if source["randomSpecies"]:
-                            by_species = {}
-                            variants = merge_genders([dict(mon) for slot in sorted(party) for mon in party[slot]])
-                            for mon in variants:
-                                by_species.setdefault(mon.get("showdownSpecies", mon["species"]), []).append(mon)
-                            slots = list(by_species.values())
-                        else:
-                            slots = [merge_genders([dict(mon) for mon in party[slot]]) for slot in sorted(party)]
-                        team = {"randomSpecies": teams[number]["randomSpecies"],
-                                "party": slots}
-                        index = unique.setdefault(json.dumps(team, sort_keys=True), len(unique))
-                        trainer["scenarios"][key] = index
-                    trainer["teams"] = [json.loads(team) for team in unique]
+                    for paired in ((True,) if trainer.get("partner") else
+                                   (False, True) if trainer.get("pairedPrimary") else (False,)):
+                        # Many scenarios result in the same team, so each team is only stored once.
+                        unique = {}
+                        indexes = {}
+                        for key, teams in scenarios.items():
+                            source = teams[(number, paired)]
+                            party = source["party"]
+                            if source["randomSpecies"]:
+                                by_species = {}
+                                variants = merge_genders([dict(mon) for slot in sorted(party) for mon in party[slot]])
+                                for mon in variants:
+                                    by_species.setdefault(mon.get("showdownSpecies", mon["species"]), []).append(mon)
+                                slots = list(by_species.values())
+                            else:
+                                slots = [merge_genders([dict(mon) for mon in party[slot]]) for slot in sorted(party)]
+                            team = {"randomSpecies": source["randomSpecies"], "party": slots}
+                            indexes[key] = unique.setdefault(json.dumps(team, sort_keys=True), len(unique))
+                        prefix = "paired" if paired else ""
+                        trainer[prefix + ("Scenarios" if paired else "scenarios")] = indexes
+                        trainer[prefix + ("Teams" if paired else "teams")] = [json.loads(team) for team in unique]
+                    if trainer.get("partner"):
+                        trainer["teams"] = trainer["pairedTeams"]
+                        trainer["scenarios"] = trainer["pairedScenarios"]
+    for link in links:
+        if "partner" not in link:
+            first, second = (trainers[trainer_id] for trainer_id in link["trainers"])
+            if (first["boss"], first["winstrate"]) != (second["boss"], second["winstrate"]):
+                raise ValueError(f"Trainer order can change the teams for {link['scripts']}")
     for trainer in trainers.values():
         for place in trainer["places"]:
             number = place.pop("graphics")
@@ -464,6 +586,7 @@ def main():
         "levelCaps": level_caps,
         "locations": [{"id": section, "name": names[section]} for section in sections],
         "trainers": list(trainers.values()),
+        "linkedBattles": links,
     }
     OUTPUT.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     CACHE.write_text(json.dumps({"fingerprint": fingerprint, "output": digest(OUTPUT)}, indent=2) + "\n",

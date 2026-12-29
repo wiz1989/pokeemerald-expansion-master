@@ -40,6 +40,7 @@ select, input[type="search"] {
 
 .trainer-header {
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-end;
     gap: 0.75rem;
 }
