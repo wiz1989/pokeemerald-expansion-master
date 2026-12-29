@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Trainer Guide</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>Trainer Guide</h1>
+        <p id="scenario"></p>
+        <fieldset class="controls">
+            <legend>Current run</legend>
+            <label>Your character
+                <select id="gender">
+                    <option value="">Choose…</option>
+                    <option value="BOY">Boy</option>
+                    <option value="GIRL">Girl</option>
+                </select>
+            </label>
+            <label>Your starter
+                <select id="starter">
+                    <option value="">Choose…</option>
+                    <option value="TREECKO">Treecko</option>
+                    <option value="TORCHIC">Torchic</option>
+                    <option value="MUDKIP">Mudkip</option>
+                </select>
+            </label>
+            <label>Current level cap
+                <select id="cap">
+                    <option value="">As expected for each area</option>
+                </select>
+            </label>
+            <label><input type="checkbox" id="levelCaps" checked> Level Caps</label>
+            <label><input type="checkbox" id="harderTrainers" checked> Harder Trainers</label>
+            <label><input type="checkbox" id="bossUpgrade"> Boss Upgrade</label>
+            <label><input type="checkbox" id="lilycoveRival"> Defeated Lilycove rival</label>
+        </fieldset>
+        <fieldset class="controls">
+            <legend>Trainers</legend>
+            <label>Location
+                <select id="location" autocomplete="off" disabled>
+                    <option value="">Choose a location…</option>
+                </select>
+            </label>
+            <label>Required
+                <select id="required" autocomplete="off">
+                    <option value="">All</option>
+                    <option value="mandatory">Mandatory</option>
+                    <option value="optional">Optional</option>
+                </select>
+            </label>
+            <label>Battle
+                <select id="battle" autocomplete="off">
+                    <option value="">All</option>
+                    <option value="single">Single</option>
+                    <option value="double">Double</option>
+                </select>
+            </label>
+            <label>Name
+                <input type="search" id="search" autocomplete="off" placeholder="Search trainers">
+            </label>
+        </fieldset>
+    </header>
+    <main id="trainers">
+        <p class="hint">Choose a location to see its trainers.</p>
+    </main>
+    <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,143 @@
+:root {
+    color-scheme: light dark;
+    --border: color-mix(in srgb, currentColor 20%, transparent);
+}
+
+body {
+    max-width: 70rem;
+    margin: 0 auto;
+    padding: 1rem;
+    font-family: system-ui, sans-serif;
+}
+
+select, input[type="search"] {
+    margin-left: 0.5rem;
+    padding: 0.3rem;
+    font-size: 1rem;
+}
+
+.controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+}
+
+.trainer {
+    margin-top: 2rem;
+    border-top: 2px solid var(--border);
+}
+
+.trainer-header {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.75rem;
+}
+
+.trainer-header img {
+    image-rendering: pixelated;
+}
+
+/* Twice the size of the game graphics */
+.portrait {
+    width: 128px;
+}
+
+.overworld {
+    zoom: 2;
+}
+
+.trainer h2 {
+    margin-bottom: 0;
+}
+
+.variants button {
+    margin-right: 0.3rem;
+}
+
+.variants button[aria-pressed="true"] {
+    font-weight: bold;
+    outline: 2px solid currentColor;
+}
+
+.export {
+    margin-top: 0.75rem;
+}
+
+.export textarea {
+    display: block;
+    width: 100%;
+    margin-top: 0.5rem;
+}
+
+.export textarea[hidden] {
+    display: none;
+}
+
+.map, .hint, #scenario {
+    opacity: 0.7;
+}
+
+.badge, .level {
+    margin-left: 0.5rem;
+    padding: 0.1rem 0.4rem;
+    border: 1px solid var(--border);
+    border-radius: 0.3rem;
+    font-size: 0.8rem;
+    font-weight: normal;
+    vertical-align: middle;
+}
+
+.warning {
+    color: #c60;
+}
+
+.party {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(22rem, 100%), 1fr));
+    gap: 0.75rem;
+}
+
+.mon {
+    padding: 0 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+}
+
+.sprite {
+    float: right;
+    width: 128px;
+    image-rendering: pixelated;
+}
+
+.moves {
+    clear: right;
+}
+
+.mon dl {
+    display: grid;
+    grid-template-columns: 4rem 1fr;
+    gap: 0.2rem;
+    font-size: 0.9rem;
+}
+
+.mon dd {
+    margin: 0;
+}
+
+.moves {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.3rem;
+    padding: 0;
+    list-style: none;
+}
+
+.moves li {
+    padding: 0.2rem 0.4rem;
+    border: 1px solid var(--border);
+    border-radius: 0.3rem;
+}

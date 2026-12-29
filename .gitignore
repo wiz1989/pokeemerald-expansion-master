@@ -41,6 +41,8 @@ prefabs.json
 *.diff
 *.sym
 *.js
+!tools/trainer_guide/web/*.js
+tools/trainer_guide/web/data/
 /pokeemerald-*.png
 src/data/map_group_count.h
 include/constants/heal_locations.h

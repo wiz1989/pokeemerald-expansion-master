@@ -80,6 +80,7 @@
 #include "constants/trainers.h"
 #include "constants/weather.h"
 #include "cable_club.h"
+#include "trainer_export.h"
 
 extern const struct BgTemplate gBattleBgTemplates[];
 extern const struct WindowTemplate *const gBattleWindowTemplates[];
@@ -2560,6 +2561,13 @@ static u8 CreateNPCTrainerParty(struct Pokemon *party, u16 trainerNum, bool8 fir
     
     return retVal;
 }
+
+#ifdef TRAINER_EXPORT
+u8 TrainerExport_CreateParty(struct Pokemon *party, u16 trainerId)
+{
+    return CreateNPCTrainerParty(party, trainerId, TRUE);
+}
+#endif
 
 void CreateTrainerPartyForPlayer(void)
 {

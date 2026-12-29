@@ -24,6 +24,7 @@
 #include "main.h"
 #include "trainer_hill.h"
 #include "test_runner.h"
+#include "trainer_export.h"
 #include "emulator_check.h"
 #include "constants/rgb.h"
 
@@ -130,6 +131,9 @@ void AgbMain(void)
 #elif (LOG_HANDLER == LOG_HANDLER_AGB_PRINT)
     AGBPrintInit();
 #endif
+#endif
+#ifdef TRAINER_EXPORT
+    TrainerExport_Run();
 #endif
     gAgbMainLoop_sp = __builtin_frame_address(0);
     AgbMainLoop();

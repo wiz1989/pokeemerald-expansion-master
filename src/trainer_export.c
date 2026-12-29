@@ -1,0 +1,326 @@
+#include "global.h"
+
+#ifdef TRAINER_EXPORT
+
+// Only built by `make trainer-guide`. Prints trainer parties as JSON lines in headless mGBA.
+#include "battle.h"
+#include "battle_main.h"
+#include "battle_setup.h"
+#include "battle_util.h"
+#include "caps.h"
+#include "data.h"
+#include "decompress.h"
+#include "event_data.h"
+#include "event_object_movement.h"
+#include "item.h"
+#include "load_save.h"
+#include "malloc.h"
+#include "move.h"
+#include "palette.h"
+#include "pokemon.h"
+#include "random.h"
+#include "sprite.h"
+#include "trainer_export.h"
+#include "constants/characters.h"
+#include "constants/flags.h"
+#include "constants/opponents.h"
+
+#define EXPORT_PRINT(...) MgbaPrintf(MGBA_LOG_INFO, __VA_ARGS__)
+#define NAME_LENGTH 32
+#define BYTES_PER_LINE 64
+#define EXPORT_ROLLS 32  // RNG seeds tried per trainer to find split evolutions
+#define MAX_VARIANTS 8
+
+// Patched into the ROM by tools/trainer_guide/export.py.
+// Trainers to export, ending with TRAINER_NONE.
+const volatile u16 gTrainerExportIds[1024] = {TRAINER_NONE};
+// Overworld graphics to export, ending with 0xFFFF.
+const volatile u16 gTrainerExportGfxIds[256] = {0xFFFF};
+
+// Every variant of every scenario refers to a picture, but each one only has to be printed once.
+static EWRAM_DATA u8 sPrintedMonPics[NUM_SPECIES * 4 / 8 + 1] = {0};
+
+// Same order as the level cap list in caps.c
+static const u16 sLevelCapFlags[] =
+{
+    FLAG_APPROACHED_FIRST_RIVAL,
+    FLAG_BADGE01_GET,
+    FLAG_BADGE02_GET,
+    FLAG_BADGE03_GET,
+    FLAG_BADGE04_GET,
+    FLAG_BADGE05_GET,
+    FLAG_BADGE06_GET,
+    FLAG_BADGE07_GET,
+    FLAG_BADGE08_GET,
+    FLAG_IS_CHAMPION,
+};
+
+// Names are printed as hex so that the export script can decode every character with charmap.txt.
+static const char *Hex(const u8 *name)
+{
+    static const char sDigits[] = "0123456789ABCDEF";
+    static char sBuffers[5][NAME_LENGTH * 2 + 1]; // one per name used in a single print
+    static u32 sNext = 0;
+    char *buffer = sBuffers[sNext];
+    u32 i;
+
+    sNext = (sNext + 1) % ARRAY_COUNT(sBuffers);
+    for (i = 0; i < NAME_LENGTH && name[i] != EOS; i++)
+    {
+        buffer[i * 2] = sDigits[name[i] >> 4];
+        buffer[i * 2 + 1] = sDigits[name[i] & 0xF];
+    }
+    buffer[i * 2] = '\0';
+    return buffer;
+}
+
+static void __attribute__((noreturn)) ExitEmulator(u8 exitCode)
+{
+    register u32 r0 asm("r0") = exitCode;
+    asm volatile("swi 0x3" :: "r" (r0));
+    while (1);
+}
+
+static void PrintBytes(const char *type, const void *data, u32 size)
+{
+    static const char sDigits[] = "0123456789ABCDEF";
+    char buffer[BYTES_PER_LINE * 2 + 1];
+    const u8 *bytes = data;
+    u32 i, j, length;
+
+    for (i = 0; i < size; i += BYTES_PER_LINE)
+    {
+        length = min(size - i, BYTES_PER_LINE);
+        for (j = 0; j < length; j++)
+        {
+            buffer[j * 2] = sDigits[bytes[i + j] >> 4];
+            buffer[j * 2 + 1] = sDigits[bytes[i + j] & 0xF];
+        }
+        buffer[length * 2] = '\0';
+        EXPORT_PRINT("TG {\"type\":\"%s\",\"data\":\"%s\"}", type, buffer);
+    }
+}
+
+static void PrintImage(const char *key, u32 id, u32 width, u32 height, const void *pixels, const u16 *palette)
+{
+    EXPORT_PRINT("TG {\"type\":\"image\",\"key\":\"%s%d\",\"width\":%d,\"height\":%d}", key, id, width, height);
+    PrintBytes("palette", palette, PLTT_SIZE_4BPP);
+    PrintBytes("pixels", pixels, width * height / 2);
+}
+
+static void ExportTrainerPic(u32 pic)
+{
+    u8 *pixels = Alloc(TRAINER_PIC_SIZE * MAX_TRAINER_PIC_FRAMES);
+
+    DecompressDataWithHeaderWram(gTrainerSprites[pic].frontPic.data, pixels);
+    PrintImage("front", pic, 64, 64, pixels, gTrainerSprites[pic].palette.data);
+    Free(pixels);
+}
+
+// Exports the front sprite of this species, gender and shininess and returns its image number.
+static u32 ExportMonPic(struct Pokemon *mon)
+{
+    u32 species = GetMonData(mon, MON_DATA_SPECIES);
+    u32 personality = GetMonData(mon, MON_DATA_PERSONALITY);
+    bool32 shiny = IsMonShiny(mon);
+    u32 number = species * 4 + (GetMonGender(mon) == MON_FEMALE) * 2 + shiny;
+    u8 *pixels;
+
+    if (sPrintedMonPics[number / 8] & (1 << (number % 8)))
+        return number;
+    sPrintedMonPics[number / 8] |= 1 << (number % 8);
+
+    pixels = Alloc(MON_PIC_SIZE * MAX_MON_PIC_FRAMES);
+    LoadSpecialPokePic(pixels, species, personality, TRUE);
+    PrintImage("mon", number, MON_PIC_WIDTH, MON_PIC_HEIGHT, pixels,
+               GetMonSpritePalFromSpeciesAndPersonality(species, shiny, personality));
+    Free(pixels);
+    return number;
+}
+
+// Exports the first frame (facing down) of an overworld sprite.
+static void ExportObjectGraphics(u16 graphicsId)
+{
+    const struct ObjectEventGraphicsInfo *info = GetObjectEventGraphicsInfo(graphicsId);
+    const void *pixels = info->images[0].data;
+    u8 *buffer = NULL;
+    u32 slot;
+
+    if (info->compressed)
+    {
+        buffer = Alloc(GetDecompressedDataSize(pixels));
+        DecompressDataWithHeaderWram(pixels, buffer);
+        pixels = buffer;
+    }
+    FreeAllSpritePalettes();
+    slot = LoadObjectEventPalette(info->paletteTag);
+    PrintImage("overworld", graphicsId, info->width, info->height, pixels, &gPlttBufferUnfaded[OBJ_PLTT_ID(slot)]);
+    TRY_FREE_AND_SET_NULL(buffer);
+}
+
+static void PrintMon(u32 slot, struct Pokemon *mon)
+{
+    u32 i;
+    u32 species = GetMonData(mon, MON_DATA_SPECIES);
+    u32 item = GetMonData(mon, MON_DATA_HELD_ITEM);
+    u32 pic = ExportMonPic(mon);
+
+    EXPORT_PRINT("TG {\"type\":\"mon\",\"slot\":%d,\"speciesId\":%d,\"species\":\"%s\",\"level\":%d,\"pic\":%d}",
+                 slot, species,
+                 Hex(GetSpeciesName(species)),
+                 GetMonData(mon, MON_DATA_LEVEL),
+                 pic);
+    EXPORT_PRINT("TG {\"type\":\"gender\",\"gender\":%d}", GetMonGender(mon));
+    EXPORT_PRINT("TG {\"type\":\"trait\",\"ability\":\"%s\",\"nature\":\"%s\",\"item\":\"%s\"}",
+                 Hex(gAbilitiesInfo[GetMonAbility(mon)].name),
+                 Hex(gNaturesInfo[GetNature(mon)].name),
+                 item != ITEM_NONE ? Hex(GetItemName(item)) : "");
+
+    for (i = 0; i < MAX_MON_MOVES; i++)
+    {
+        u32 move = GetMonData(mon, MON_DATA_MOVE1 + i);
+        if (move != MOVE_NONE)
+            EXPORT_PRINT("TG {\"type\":\"move\",\"name\":\"%s\"}", Hex(GetMoveName(move)));
+    }
+
+    // Order: HP, Atk, Def, SpA, SpD, Speed
+    EXPORT_PRINT("TG {\"type\":\"stats\",\"ivs\":[%d,%d,%d,%d,%d,%d],\"evs\":[%d,%d,%d,%d,%d,%d]}",
+                 GetMonData(mon, MON_DATA_HP_IV), GetMonData(mon, MON_DATA_ATK_IV),
+                 GetMonData(mon, MON_DATA_DEF_IV), GetMonData(mon, MON_DATA_SPATK_IV),
+                 GetMonData(mon, MON_DATA_SPDEF_IV), GetMonData(mon, MON_DATA_SPEED_IV),
+                 GetMonData(mon, MON_DATA_HP_EV), GetMonData(mon, MON_DATA_ATK_EV),
+                 GetMonData(mon, MON_DATA_DEF_EV), GetMonData(mon, MON_DATA_SPATK_EV),
+                 GetMonData(mon, MON_DATA_SPDEF_EV), GetMonData(mon, MON_DATA_SPEED_EV));
+}
+
+// Hash of everything that can differ between two rolls of the same party slot
+static u32 VariantHash(struct Pokemon *mon)
+{
+    u32 i, hash = GetMonData(mon, MON_DATA_SPECIES);
+
+    hash = hash * 31 + GetMonAbility(mon);
+    hash = hash * 31 + GetMonGender(mon);
+    hash = hash * 31 + GetMonData(mon, MON_DATA_HELD_ITEM);
+    for (i = 0; i < MAX_MON_MOVES; i++)
+        hash = hash * 31 + GetMonData(mon, MON_DATA_MOVE1 + i);
+    return hash;
+}
+
+static void SetLevelCapFlags(u32 count)
+{
+    u32 i;
+
+    for (i = 0; i < ARRAY_COUNT(sLevelCapFlags); i++)
+    {
+        if (i < count)
+            FlagSet(sLevelCapFlags[i]);
+        else
+            FlagClear(sLevelCapFlags[i]);
+    }
+}
+
+// Prints what does not depend on the game options.
+static void ExportTrainerInfo(u16 trainerId)
+{
+    u32 pic = GetTrainerPicFromId(trainerId);
+
+    EXPORT_PRINT("TG {\"type\":\"trainer\",\"id\":%d,\"name\":\"%s\",\"class\":\"%s\",\"double\":%d,\"pic\":%d}",
+                 trainerId,
+                 Hex(GetTrainerNameFromId(trainerId)),
+                 Hex(gTrainerClasses[GetTrainerClassFromId(trainerId)].name),
+                 GetTrainerBattleType(trainerId) == TRAINER_BATTLE_TYPE_DOUBLES,
+                 pic);
+    ExportTrainerPic(pic);
+}
+
+static void ExportTeam(u16 trainerId)
+{
+    u32 i, j, seed, rolls, partySize, trainerClass, hash;
+    u32 seen[PARTY_SIZE][MAX_VARIANTS];
+    u32 seenCount[PARTY_SIZE] = {0};
+    bool32 isDouble = GetTrainerBattleType(trainerId) == TRAINER_BATTLE_TYPE_DOUBLES;
+    bool32 randomSpecies;
+
+    gBattleTypeFlags = BATTLE_TYPE_TRAINER | (isDouble ? BATTLE_TYPE_DOUBLE : 0);
+    TRAINER_BATTLE_PARAM.opponentA = trainerId;
+    trainerClass = GetTrainerClassFromId(trainerId);
+    randomSpecies = gSaveBlock2Ptr->harderTrainers && (IsAquaGrunt(trainerClass) || IsMagmaGrunt(trainerClass));
+
+    EXPORT_PRINT("TG {\"type\":\"team\",\"id\":%d,\"randomSpecies\":%d}", trainerId, randomSpecies);
+
+    // Some choices like split evolutions are made with Random() in every battle.
+    // Random teams only get one example roll.
+    rolls = randomSpecies ? 1 : EXPORT_ROLLS;
+    for (seed = 0; seed < rolls; seed++)
+    {
+        SeedRng(seed);
+        partySize = TrainerExport_CreateParty(gEnemyParty, trainerId);
+        for (i = 0; i < partySize; i++)
+        {
+            hash = VariantHash(&gEnemyParty[i]);
+            for (j = 0; j < seenCount[i] && seen[i][j] != hash; j++)
+                ;
+            if (j == seenCount[i] && j < MAX_VARIANTS)
+            {
+                seen[i][seenCount[i]++] = hash;
+                PrintMon(i, &gEnemyParty[i]);
+            }
+        }
+    }
+}
+
+static void ExportScenario(u32 split)
+{
+    u32 i;
+
+    SetLevelCapFlags(split);
+
+    EXPORT_PRINT("TG {\"type\":\"scenario\",\"levelCaps\":%d,\"harderTrainers\":%d,\"bossUpgrade\":%d,\"lilycoveRival\":%d,\"split\":%d,\"levelCap\":%d}",
+                 gSaveBlock2Ptr->levelCaps, gSaveBlock2Ptr->harderTrainers, gSaveBlock2Ptr->bossUpgrade,
+                 FlagGet(FLAG_MET_RIVAL_LILYCOVE), split, GetCurrentLevelCap());
+    for (i = 0; i < ARRAY_COUNT(gTrainerExportIds) && gTrainerExportIds[i] != TRAINER_NONE; i++)
+        ExportTeam(gTrainerExportIds[i]);
+}
+
+void TrainerExport_Run(void)
+{
+    u32 i, options, split, lastSplit;
+
+    if (!MgbaOpen())
+        return;
+
+    // Save blocks are still empty this early in the boot, so all flags and options are off.
+    SetSaveBlocksPointers(0);
+    gBattleStruct = AllocZeroed(sizeof(*gBattleStruct));
+
+    for (i = 0; i < ARRAY_COUNT(gTrainerExportGfxIds) && gTrainerExportGfxIds[i] != 0xFFFF; i++)
+        ExportObjectGraphics(gTrainerExportGfxIds[i]);
+    for (i = 0; i < ARRAY_COUNT(gTrainerExportIds) && gTrainerExportIds[i] != TRAINER_NONE; i++)
+        ExportTrainerInfo(gTrainerExportIds[i]);
+
+    // Every combination of the game options and of having defeated the rival in Lilycove City
+    for (options = 0; options < 16; options++)
+    {
+        bool32 lilycoveRival = (options >> 3) & 1;
+
+        gSaveBlock2Ptr->levelCaps = options & 1;
+        gSaveBlock2Ptr->harderTrainers = (options >> 1) & 1;
+        gSaveBlock2Ptr->bossUpgrade = (options >> 2) & 1;
+
+        // The rival only unlocks evolutions and grunt species for harder trainers.
+        if (lilycoveRival && !gSaveBlock2Ptr->harderTrainers)
+            continue;
+        if (lilycoveRival)
+            FlagSet(FLAG_MET_RIVAL_LILYCOVE);
+        else
+            FlagClear(FLAG_MET_RIVAL_LILYCOVE);
+        // Without level caps the player's progress does not change the levels.
+        lastSplit = gSaveBlock2Ptr->levelCaps ? ARRAY_COUNT(sLevelCapFlags) : 0;
+        for (split = 0; split <= lastSplit; split++)
+            ExportScenario(split);
+    }
+
+    ExitEmulator(0);
+}
+
+#endif // TRAINER_EXPORT

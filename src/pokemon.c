@@ -4958,61 +4958,67 @@ u32 GetEvolutionTargetSpecies(struct Pokemon *mon, enum EvolutionMode mode, u16 
     return targetSpecies;
 }
 
-u32 GetEvolutionLevelTargetBySpecies(u16 species, u8 level, bool8 allModes)
+static bool32 IsTrainerEvolutionAllowed(const struct Evolution *evolution, u8 level, bool32 defeatedLilycoveRival)
+{
+    if (SanitizeSpeciesId(evolution->targetSpecies) == SPECIES_NONE)
+        return FALSE;
+
+    switch (evolution->method)
+    {
+    case EVO_LEVEL:
+        if (evolution->param > 0)
+            return evolution->param <= level;
+        return defeatedLilycoveRival; // friendship evos
+    case EVO_LEVEL_BATTLE_ONLY: // Maushold, not really required
+        return defeatedLilycoveRival && evolution->param <= level;
+    case EVO_NONE:
+    case EVO_SPLIT_FROM_EVO: // no Shedinja
+        return FALSE;
+    default:
+        return defeatedLilycoveRival;
+    }
+}
+
+u32 GetEvolutionLevelTargetBySpecies(u16 species, u8 level, bool8 defeatedLilycoveRival)
 {
     const struct Evolution *evolutions;
     u32 targetSpecies = species;
-    u32 found = SPECIES_NONE;
-    u8 maxEvosCount = 0;
-    u8 i, evo = 0;
+    u32 maxEvosCount, pick, i;
 
     while (TRUE)
     {
         // get number of valid evolutions for targetSpecies
-        maxEvosCount = 0;
         evolutions = GetSpeciesEvolutions(targetSpecies);
         if (evolutions == NULL)
             break;
 
+        maxEvosCount = 0;
         for (i = 0; evolutions[i].method != EVOLUTIONS_END; i++)
         {
-            if (!allModes && !(evolutions[i].method == EVO_LEVEL && evolutions[i].param <= level && evolutions[i].param > 0))
-                continue;
-
-            maxEvosCount++;
+            if (IsTrainerEvolutionAllowed(&evolutions[i], level, defeatedLilycoveRival))
+                maxEvosCount++;
         }
 
-        found = SPECIES_NONE;
-        evo = 0;
+        if (maxEvosCount == 0)
+            break;
 
-        //set evo to a random valid evolution
+        // pick a random species out of the allowed evolutions
         if (maxEvosCount > 1)
-            evo = Random() % (maxEvosCount);
+            pick = Random() % maxEvosCount;
+        else
+            pick = 0;
 
-        if (SanitizeSpeciesId(evolutions[evo].targetSpecies) == SPECIES_NONE)
-            continue;
-
-        if (!allModes)
+        // increment i until the picked evo is found
+        for (i = 0; evolutions[i].method != EVOLUTIONS_END; i++)
         {
-            if (evolutions[evo].method == EVO_LEVEL && evolutions[evo].param <= level && evolutions[evo].param > 0)
+            if (IsTrainerEvolutionAllowed(&evolutions[i], level, defeatedLilycoveRival))
             {
-                found = evolutions[evo].targetSpecies;
-                // keep searching for further evolutions
+                if (pick == 0)
+                    break;
+                pick--;
             }
         }
-        else
-        {
-            if (evolutions[evo].targetSpecies != SPECIES_SHEDINJA)
-                found = evolutions[evo].targetSpecies;
-            else
-                found = SPECIES_NINJASK;
-            // keep searching for further evolutions
-        }
-
-        if (found != SPECIES_NONE)
-            targetSpecies = found;
-        else
-            break;
+        targetSpecies = evolutions[i].targetSpecies;
     }
 
     return (targetSpecies == species) ? SPECIES_NONE : targetSpecies;

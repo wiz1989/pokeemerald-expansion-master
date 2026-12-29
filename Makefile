@@ -46,6 +46,14 @@ endif
 ifeq ($(RELEASE),1)
   FILE_NAME := Emerald_Rule-ette
 endif
+# Builds a ROM that prints trainer parties for the trainer guide and exits
+TRAINER_EXPORT ?= 0
+ifneq (,$(filter trainer-guide,$(MAKECMDGOALS)))
+  TRAINER_EXPORT := 1
+endif
+ifeq ($(TRAINER_EXPORT),1)
+  FILE_NAME := pokeemerald-trainer-export
+endif
 
 # Default make rule
 all: rom
@@ -111,6 +119,9 @@ ifeq ($(RELEASE),1)
 endif
 ifeq ($(PAT),1)
   OBJ_DIR := $(OBJ_DIR)-pat
+endif
+ifeq ($(TRAINER_EXPORT),1)
+  OBJ_DIR := $(BUILD_DIR)/modern-trainer-export
 endif
 ELF := $(ROM:.gba=.elf)
 MAP := $(ROM:.gba=.map)
@@ -190,6 +201,9 @@ ifeq ($(RELEASE),1)
 endif
 ifeq ($(PAT),1)
   override CPPFLAGS += -DOW_RIVAL_GFX_USE_PAT=1
+endif
+ifeq ($(TRAINER_EXPORT),1)
+  override CPPFLAGS += -DTRAINER_EXPORT=1
 endif
 
 # Variable filled out in other make files
@@ -349,6 +363,9 @@ check: $(TESTELF)
 	@cp $< $(HEADLESSELF)
 	$(PATCHELF) $(HEADLESSELF) gTestRunnerHeadless '\x01' gTestRunnerSkipIsFail "$(TEST_SKIP_IS_FAIL)"
 	$(ROMTESTHYDRA) $(ROMTEST) $(OBJCOPY) $(HEADLESSELF)
+
+trainer-guide: $(ROM)
+	python3 tools/trainer_guide/export.py --rom-test $(ROMTEST) $(ELF)
 
 # Other rules
 rom: $(ROM)

@@ -1,0 +1,24 @@
+{
+    "maps": [
+        "Route102",
+        {"map": "Route103", "onlyTrainers": "TRAINER_(MAY|BRENDAN)_"},
+        "Route104",
+        "PetalburgWoods",
+        "RustboroCity_Gym"
+    ],
+    "mandatory": [
+        "TRAINER_(MAY|BRENDAN)_ROUTE_103_",
+        "TRAINER_GRUNT_PETALBURG_WOODS$",
+        "TRAINER_ROXANNE_1$"
+    ],
+    "defaultSplit": 1,
+    "splits": {
+        "_ROUTE_103_": 0,
+        "_RUSTBORO_(TREECKO|TORCHIC|MUDKIP)": 2
+    },
+    "overworld": {
+        "TRAINER_MAY_": "OBJ_EVENT_GFX_RIVAL_MAY_NORMAL",
+        "TRAINER_BRENDAN_": "OBJ_EVENT_GFX_RIVAL_BRENDAN_NORMAL",
+        "TRAINER_GRUNT_PETALBURG_WOODS": "OBJ_EVENT_GFX_AQUA_MEMBER_M"
+    }
+}
