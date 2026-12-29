@@ -133,6 +133,11 @@ static u32 Crc32B (const u8 *data, u32 size);
 static u32 GeneratePartyHash(const struct Trainer *trainer, u32 i);
 static s32 Factorial(s32);
 
+#ifdef TRAINER_EXPORT
+static EWRAM_DATA u16 sExportGruntSpecies = SPECIES_NONE;
+static EWRAM_DATA u16 sExportGruntEvolution = SPECIES_NONE;
+#endif
+
 EWRAM_DATA u16 gBattle_BG0_X = 0;
 EWRAM_DATA u16 gBattle_BG0_Y = 0;
 EWRAM_DATA u16 gBattle_BG1_X = 0;
@@ -2158,10 +2163,18 @@ u8 CreateNPCTrainerPartyFromTrainer(struct Pokemon *party, const struct Trainer 
             species = partyData[monIndex].species;
             if (gSaveBlock2Ptr->harderTrainers && partyData[monIndex].heldItem != ITEM_EVIOLITE)
             {
+#ifdef TRAINER_EXPORT
+                u16 evoSpecies = sExportGruntEvolution != SPECIES_NONE ? sExportGruntEvolution :
+                    GetEvolutionLevelTargetBySpecies(species, level, FlagGet(FLAG_MET_RIVAL_LILYCOVE));
+#else
                 u16 evoSpecies = GetEvolutionLevelTargetBySpecies(species, level, FlagGet(FLAG_MET_RIVAL_LILYCOVE));
+#endif
                 if (evoSpecies != SPECIES_NONE)
                     species = evoSpecies;
             }
+#ifdef TRAINER_EXPORT
+            TrainerExport_RecordGenders(i, &partyData[monIndex], species, personalityValue, personalityHash);
+#endif
             CreateMon(&party[i], species, level, 0, TRUE, personalityValue, otIdType, fixedOtId);
             SetMonData(&party[i], MON_DATA_HELD_ITEM, &partyData[monIndex].heldItem);
 
@@ -2427,10 +2440,44 @@ static const u16 sMagmaGruntSpeciesEnhanced[] =
     SPECIES_PAWNIARD,
 };
 
-static void CreateRandomGruntParty(struct Trainer *trainer, struct TrainerMon *party)
+static const u16 *GetRandomGruntSpecies(u8 trainerClass, u8 *speciesCount)
 {
     const u16 *speciesList = NULL;
-    u8 speciesCount = 0;
+
+    *speciesCount = 0;
+    if (IsAquaGrunt(trainerClass))
+    {
+        if (FlagGet(FLAG_MET_RIVAL_LILYCOVE))
+        {
+            speciesList = sAquaGruntSpeciesEnhanced;
+            *speciesCount = AQUA_POOL_SIZE_ENHANCED;
+        }
+        else
+        {
+            speciesList = sAquaGruntSpecies;
+            *speciesCount = AQUA_POOL_SIZE;
+        }
+    }
+    else if (IsMagmaGrunt(trainerClass))
+    {
+        if (FlagGet(FLAG_MET_RIVAL_LILYCOVE))
+        {
+            speciesList = sMagmaGruntSpeciesEnhanced;
+            *speciesCount = MAGMA_POOL_SIZE_ENHANCED;
+        }
+        else
+        {
+            speciesList = sMagmaGruntSpecies;
+            *speciesCount = MAGMA_POOL_SIZE;
+        }
+    }
+    return speciesList;
+}
+
+static void CreateRandomGruntParty(struct Trainer *trainer, struct TrainerMon *party)
+{
+    u8 speciesCount;
+    const u16 *speciesList = GetRandomGruntSpecies(trainer->trainerClass, &speciesCount);
     u8 i;
     u8 level = trainer->party[0].lvl;
     u8 maxMembers = GRUNT_MON_COUNT;
@@ -2440,33 +2487,6 @@ static void CreateRandomGruntParty(struct Trainer *trainer, struct TrainerMon *p
     if (IsDoubleBattle())
         maxMembers = 2; // only 4 mon doubles!
 
-    if (IsAquaGrunt(trainer->trainerClass))
-    {
-        if (FlagGet(FLAG_MET_RIVAL_LILYCOVE))
-        {
-            speciesList = sAquaGruntSpeciesEnhanced;
-            speciesCount = AQUA_POOL_SIZE_ENHANCED;
-        }
-        else
-        {
-            speciesList = sAquaGruntSpecies;
-            speciesCount = AQUA_POOL_SIZE;
-        }
-    }
-    else if (IsMagmaGrunt(trainer->trainerClass))
-    {
-        if (FlagGet(FLAG_MET_RIVAL_LILYCOVE))
-        {
-            speciesList = sMagmaGruntSpeciesEnhanced;
-            speciesCount = MAGMA_POOL_SIZE_ENHANCED;
-        }
-        else
-        {
-            speciesList = sMagmaGruntSpecies;
-            speciesCount = MAGMA_POOL_SIZE;
-        }
-    }
-    
     // update level
     if (gSaveBlock2Ptr->levelCaps && gSaveBlock2Ptr->harderTrainers)
     {
@@ -2482,6 +2502,10 @@ static void CreateRandomGruntParty(struct Trainer *trainer, struct TrainerMon *p
         u8 j;
 
         species = speciesList[Random() % speciesCount];
+#ifdef TRAINER_EXPORT
+        if (sExportGruntSpecies != SPECIES_NONE)
+            species = sExportGruntSpecies;
+#endif
         // uncomment to remove duplicates
         // do
         // {
@@ -2563,6 +2587,24 @@ static u8 CreateNPCTrainerParty(struct Pokemon *party, u16 trainerNum, bool8 fir
 }
 
 #ifdef TRAINER_EXPORT
+u32 TrainerExport_GetGruntPool(u16 trainerId, const u16 **species)
+{
+    u8 count;
+    *species = GetRandomGruntSpecies(GetTrainerClassFromId(trainerId), &count);
+    return count;
+}
+
+u8 TrainerExport_CreateGruntParty(struct Pokemon *party, u16 trainerId, u16 species, u16 evolvedSpecies)
+{
+    u8 count;
+    sExportGruntSpecies = species;
+    sExportGruntEvolution = evolvedSpecies;
+    count = CreateNPCTrainerParty(party, trainerId, TRUE);
+    sExportGruntSpecies = SPECIES_NONE;
+    sExportGruntEvolution = SPECIES_NONE;
+    return count;
+}
+
 u8 TrainerExport_CreateParty(struct Pokemon *party, u16 trainerId)
 {
     return CreateNPCTrainerParty(party, trainerId, TRUE);

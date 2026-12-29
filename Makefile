@@ -48,7 +48,7 @@ ifeq ($(RELEASE),1)
 endif
 # Builds a ROM that prints trainer parties for the trainer guide and exits
 TRAINER_EXPORT ?= 0
-ifneq (,$(filter trainer-guide,$(MAKECMDGOALS)))
+ifneq (,$(filter trainer-guide trainer-export,$(MAKECMDGOALS)))
   TRAINER_EXPORT := 1
 endif
 ifeq ($(TRAINER_EXPORT),1)
@@ -364,8 +364,12 @@ check: $(TESTELF)
 	$(PATCHELF) $(HEADLESSELF) gTestRunnerHeadless '\x01' gTestRunnerSkipIsFail "$(TEST_SKIP_IS_FAIL)"
 	$(ROMTESTHYDRA) $(ROMTEST) $(OBJCOPY) $(HEADLESSELF)
 
-trainer-guide: $(ROM)
-	python3 tools/trainer_guide/export.py --rom-test $(ROMTEST) $(ELF)
+.PHONY: trainer-guide trainer-export fast
+trainer-guide trainer-export: $(ROM)
+	python3 tools/trainer_guide/export.py --rom-test $(ROMTEST) $(if $(filter fast,$(MAKECMDGOALS)),--fast) $(ELF)
+
+fast:
+	@:
 
 # Other rules
 rom: $(ROM)

@@ -29,13 +29,15 @@
             </label>
             <label>Current level cap
                 <select id="cap">
-                    <option value="">As expected for each area</option>
+                    <option value="">Choose a level cap…</option>
                 </select>
             </label>
-            <label><input type="checkbox" id="levelCaps" checked> Level Caps</label>
-            <label><input type="checkbox" id="harderTrainers" checked> Harder Trainers</label>
-            <label><input type="checkbox" id="bossUpgrade"> Boss Upgrade</label>
-            <label><input type="checkbox" id="lilycoveRival"> Defeated Lilycove rival</label>
+            <div class="checkbox-controls">
+                <label><input type="checkbox" id="levelCaps" checked> Level Caps</label>
+                <label><input type="checkbox" id="harderTrainers" checked> Harder Trainers</label>
+                <label><input type="checkbox" id="bossUpgrade"> Bosses+</label>
+                <label><input type="checkbox" id="lilycoveRival"> Defeated Lilycove rival</label>
+            </div>
         </fieldset>
         <fieldset class="controls">
             <legend>Trainers</legend>
@@ -49,6 +51,7 @@
                     <option value="">All</option>
                     <option value="mandatory">Mandatory</option>
                     <option value="optional">Optional</option>
+                    <option value="unknown">Unknown</option>
                 </select>
             </label>
             <label>Battle

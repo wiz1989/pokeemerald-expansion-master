@@ -46,6 +46,7 @@
 #include "test_runner.h"
 #include "text.h"
 #include "trainer_hill.h"
+#include "trainer_export.h"
 #include "util.h"
 #include "constants/abilities.h"
 #include "constants/battle_frontier.h"
@@ -4978,6 +4979,13 @@ static bool32 IsTrainerEvolutionAllowed(const struct Evolution *evolution, u8 le
         return defeatedLilycoveRival;
     }
 }
+
+#ifdef TRAINER_EXPORT
+bool32 TrainerExport_IsEvolutionAllowed(const struct Evolution *evolution, u8 level, bool32 defeatedLilycoveRival)
+{
+    return IsTrainerEvolutionAllowed(evolution, level, defeatedLilycoveRival);
+}
+#endif
 
 u32 GetEvolutionLevelTargetBySpecies(u16 species, u8 level, bool8 defeatedLilycoveRival)
 {

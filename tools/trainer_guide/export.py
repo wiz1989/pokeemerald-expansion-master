@@ -4,12 +4,15 @@
 Run through `make -j16 trainer-guide`.
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
+import hashlib
 import json
 import re
 import shutil
 import struct
 import subprocess
 import sys
+import tempfile
 import zlib
 from pathlib import Path
 
@@ -18,6 +21,9 @@ ROOT = TOOL_DIR.parent.parent
 WEB_DATA = TOOL_DIR / "web" / "data"
 OUTPUT = WEB_DATA / "trainers.json"
 IMAGE_DIR = WEB_DATA / "images"
+CACHE = WEB_DATA / "export-cache.json"
+BATCH_SIZE = 24
+EXPORT_WORKERS = 4
 
 
 def read(path):
@@ -31,31 +37,53 @@ def constants(path, prefix):
 
 def section_names():
     sections = json.loads(read("src/data/region_map/region_map_sections.json"))["map_sections"]
-    return {s["id"]: s["name"].title() for s in sections if "name" in s}
+    names = {s["id"]: s["name"].title() for s in sections if "name" in s}
+    names["MAPSEC_DYNAMIC"] = "S.S. Tidal"
+    return names
 
 
-def scan_map(map_name):
+def map_objects(map_names):
+    objects = {}
+    for map_name in map_names:
+        map_data = json.loads(read(f"data/maps/{map_name}/map.json"))
+        for local_id, event in enumerate(map_data.get("object_events", []), start=1):
+            place = {"map": map_name, "localId": local_id, "x": event["x"], "y": event["y"],
+                     "graphics": event.get("graphics_id"), "location": map_data["region_map_section"]}
+            objects.setdefault(event.get("script"), []).append(place)
+    return objects
+
+
+def scan_map(map_name, objects):
     """Returns (section id, {trainer constant: [places]}) for the non-rematch battles of a map."""
     map_data = json.loads(read(f"data/maps/{map_name}/map.json"))
-    objects = {}
-    for local_id, event in enumerate(map_data.get("object_events", []), start=1):
-        objects.setdefault(event.get("script"), []).append(
-            {"localId": local_id, "x": event["x"], "y": event["y"], "graphics": event.get("graphics_id")})
-
     trainers = {}
     label = None
-    for line in read(f"data/maps/{map_name}/scripts.inc").splitlines():
+    path = ROOT / f"data/maps/{map_name}/scripts.inc"
+    if not path.exists():
+        return map_data["region_map_section"], trainers
+    for line in path.read_text(encoding="utf-8").splitlines():
         label_match = re.match(r"(\w+)::?", line)
         if label_match:
             label = label_match.group(1)
             continue
-        battle = re.match(r"\s*(trainerbattle\w*)\s+(TRAINER_\w+)", line)
+        battle = re.match(r"\s*(trainerbattle\w*)\s+(.+)", line)
         if not battle or "rematch" in battle.group(1):
             continue
-        places = trainers.setdefault(battle.group(2), [])
+        args = [arg.strip() for arg in battle.group(2).split(",")]
+        if battle.group(1) == "trainerbattle":
+            # Trainer Hill generates opponents dynamically, rather than using this placeholder.
+            if args[0] == "TRAINER_BATTLE_HILL":
+                continue
+            trainer_id = args[2]
+        else:
+            trainer_id = args[0]
+        if not re.fullmatch(r"TRAINER_\w+", trainer_id):
+            raise ValueError(f"Unrecognized trainer battle in {path}: {line}")
+        places = trainers.setdefault(trainer_id, [])
         # Battles started by story scripts have no map object of their own.
-        for obj in objects.get(label, [{"localId": None, "x": None, "y": None, "graphics": None}]):
-            place = {"map": map_name, **obj}
+        fallback = {"map": map_name, "localId": None, "x": None, "y": None, "graphics": None,
+                    "location": map_data["region_map_section"]}
+        for place in objects.get(label, [fallback]):
             if place not in places:
                 places.append(place)
 
@@ -69,19 +97,55 @@ def scan_map(map_name):
 def collect_trainers(config):
     """Returns the trainers of the configured maps in guide order."""
     trainers = {}
-    for entry in config["maps"]:
+    entries = config["maps"]
+    if config.get("includeAllMaps"):
+        groups = json.loads(read("data/maps/map_groups.json"))
+        entries = [name for group in groups["group_order"] for name in groups[group]]
+    entries = [entry for entry in entries if not any(
+        re.search(pattern, entry if isinstance(entry, str) else entry["map"])
+        for pattern in config.get("excludeMaps", []))]
+    map_names = [entry if isinstance(entry, str) else entry["map"] for entry in entries]
+    objects = map_objects(map_names)
+    shared = read("data/scripts/gabby_and_ty.inc")
+    gabby_ids = {}
+    for battle in range(1, 5):
+        ids = []
+        for person in ("Gabby", "Ty"):
+            match = re.search(rf"^GabbyAndTy_EventScript_{person}Battle{battle}::\s*\n"
+                              r"\s*trainerbattle_double\s+(TRAINER_\w+)", shared, re.M)
+            if not match:
+                raise ValueError(f"Missing Gabby & Ty battle {battle} script for {person}")
+            ids.append(match.group(1))
+        if ids[0] != ids[1]:
+            raise ValueError(f"Gabby & Ty battle {battle} scripts use different trainers")
+        gabby_ids[battle] = ids[0]
+    if len(set(gabby_ids.values())) != len(gabby_ids):
+        raise ValueError("Gabby & Ty battles must use distinct trainer IDs")
+    for entry in entries:
         if isinstance(entry, str):
             entry = {"map": entry}
-        section, found = scan_map(entry["map"])
+        _, found = scan_map(entry["map"], objects)
+        # These battles are declared in a shared script rather than the map scripts.
+        for battle in range(1, 5):
+            places = [place for person in ("Gabby", "Ty")
+                      for place in objects.get(f"GabbyAndTy_EventScript_{person}Battle{battle}", [])
+                      if place["map"] == entry["map"]]
+            if places:
+                found[gabby_ids[battle]] = places
         ordered = sorted(found.items(), key=lambda item: item[1][0]["localId"] or sys.maxsize)
         for constant, places in ordered:
-            if not re.match(entry.get("onlyTrainers", ""), constant):
+            if constant in config.get("excludeTrainers", []) or not re.match(entry.get("onlyTrainers", ""), constant):
                 continue
             trainer = trainers.setdefault(constant, {"id": constant, "places": []})
             rival = re.match(r"TRAINER_(MAY|BRENDAN)_\w+_(TREECKO|TORCHIC|MUDKIP)$", constant)
             if rival:
                 trainer["rival"] = {"name": rival.group(1), "starter": rival.group(2)}
-            trainer["places"] += [{**place, "location": section} for place in places]
+            battle = next((battle for battle, trainer_id in gabby_ids.items() if trainer_id == constant), None)
+            if battle is not None:
+                trainer["gabbyBattle"] = battle
+            for place in places:
+                if place not in trainer["places"]:
+                    trainer["places"].append(place.copy())
     return trainers
 
 
@@ -90,8 +154,10 @@ def resolve_graphics(config, trainers):
     numbers = constants("include/constants/event_objects.h", "OBJ_EVENT_GFX_")
     used = set()
     for trainer_id, trainer in trainers.items():
-        override = next((graphics for prefix, graphics in config["overworld"].items()
-                         if trainer_id.startswith(prefix)), None)
+        override = next((graphics for pattern, graphics in config["overworld"].items()
+                         if re.match(pattern, trainer_id)), None)
+        if override is not None and override not in numbers:
+            raise ValueError(f"Unknown overworld graphics {override} for {trainer_id}")
         for place in trainer["places"]:
             number = numbers.get(override or place["graphics"])
             place["graphics"] = number
@@ -106,11 +172,6 @@ def scenario_key(level_caps, harder_trainers, boss_upgrade, lilycove_rival, spli
     return f"{key}-{split}" if level_caps else key
 
 
-def level_cap_split(config, constant):
-    return next((split for pattern, split in config["splits"].items() if re.search(pattern, constant)),
-                config["defaultSplit"])
-
-
 def showdown_names():
     """Showdown needs the region of regional forms, which the in-game species name does not contain."""
     suffixes = {"ALOLA": "-Alola", "GALAR": "-Galar", "HISUI": "-Hisui", "PALDEA": "-Paldea"}
@@ -123,14 +184,18 @@ def showdown_names():
 
 
 def merge_genders(variants):
-    """Merges rolls which only differ in gender and lists the genders each variant can have."""
+    """Merges rolls which only differ in gender and lists their possible genders."""
     merged = {}
     for mon in sorted(variants, key=lambda mon: (mon["species"], mon["gender"] == "F")):
-        gender = mon.pop("gender")
+        mon.pop("gender")
+        mask = mon.pop("genderMask")
+        if mask not in (1, 2, 3, 4):
+            raise ValueError(f"Invalid gender mask {mask} for {mon['species']}")
         key = json.dumps({name: value for name, value in mon.items() if name != "pic"}, sort_keys=True)
         entry = merged.setdefault(key, {**mon, "genders": []})
-        if gender and gender not in entry["genders"]:
-            entry["genders"].append(gender)
+        for bit, possible in ((1, "M"), (2, "F")):
+            if mask & bit and possible not in entry["genders"]:
+                entry["genders"].append(possible)
     return list(merged.values())
 
 
@@ -169,16 +234,14 @@ def load_charmap():
 
 def run_rom(elf, rom_test, arrays):
     """Patches the arrays into a copy of the ROM, runs it and returns the printed records."""
-    patched = elf.with_name(elf.stem + "-run.elf")
-    shutil.copy(elf, patched)
-    try:
+    with tempfile.TemporaryDirectory(prefix="trainer-guide-") as directory:
+        patched = Path(directory) / elf.name
+        shutil.copy(elf, patched)
         for symbol, packed in arrays.items():
             subprocess.run([ROOT / "tools/patchelf/patchelf", patched, symbol,
                             "".join(f"\\x{byte:02x}" for byte in packed)], check=True)
         result = subprocess.run([rom_test, "-l8", "-ClogLevel.gba.dma=0", "-S", "3", "-R", "r0", patched],
                                 capture_output=True, text=True, timeout=600, check=True)
-    finally:
-        patched.unlink()
     return [json.loads(line) for line in re.findall(r"^GBA Debug: TG (\{.*\})$", result.stdout, re.M)]
 
 
@@ -223,6 +286,7 @@ def parse_records(records):
         elif kind == "gender":
             # MON_MALE, MON_FEMALE or MON_GENDERLESS
             mon["gender"] = {0x00: "M", 0xFE: "F", 0xFF: None}[record["gender"]]
+            mon["genderMask"] = record["mask"]
         elif kind == "trait":
             mon.update({key: text(value) for key, value in record.items()})
             # Hardy is what the game uses for natures which trainers.party does not set.
@@ -245,52 +309,153 @@ def pack(values, size):
     return b"".join(value.to_bytes(size, "little") for value in values)
 
 
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def image_paths(trainer):
+    yield trainer["pic"]
+    for place in trainer["places"]:
+        if place["sprite"]:
+            yield place["sprite"]
+    for team in trainer["teams"]:
+        for variants in team["party"]:
+            for mon in variants:
+                yield mon["pic"]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("elf", type=Path)
     parser.add_argument("--rom-test", required=True)
+    parser.add_argument("--fast", action="store_true", help="reuse valid trainer data where possible")
     args = parser.parse_args()
 
     config = json.loads((TOOL_DIR / "config.json").read_text(encoding="utf-8"))
     trainers = collect_trainers(config)
     graphics = resolve_graphics(config, trainers)
     numbers = constants("include/constants/opponents.h", "TRAINER_")
-    ids = [numbers[constant] for constant in trainers]
-
-    parsed, scenarios, level_caps, images = parse_records(run_rom(args.elf.resolve(), args.rom_test, {
-        "gTrainerExportIds": pack(ids + [0], 2),
-        "gTrainerExportGfxIds": pack(graphics + [0xFFFF], 2),
-    }))
-    # Six option sets have a team per level cap, the six without level caps have one.
-    expected = 6 * len(level_caps) + 6
-    if ([entry["number"] for entry in parsed] != ids or len(scenarios) != expected
-            or any(list(teams) != ids for teams in scenarios.values())):
-        sys.exit(f"Export incomplete: got {len(parsed)} of {len(ids)} trainers and {len(scenarios)} scenarios")
-
     IMAGE_DIR.mkdir(parents=True, exist_ok=True)
-    for key, image in images.items():
-        write_png(IMAGE_DIR / f"{key}.png", image["width"], image["height"], image["palette"], image["pixels"])
+    level_caps = None
+    fingerprint = {
+        "rom": digest(args.elf.with_suffix(".gba")),
+        "elf": digest(args.elf),
+        "romTest": digest(Path(shutil.which(args.rom_test) or args.rom_test)),
+        "patchElf": digest(ROOT / "tools/patchelf/patchelf"),
+        "exporter": digest(Path(__file__)),
+        "charmap": digest(ROOT / "charmap.txt"),
+        "species": digest(ROOT / "include/constants/species.h"),
+        "objects": digest(ROOT / "include/constants/event_objects.h"),
+        "opponents": digest(ROOT / "include/constants/opponents.h"),
+        "sections": digest(ROOT / "src/data/region_map/region_map_sections.json"),
+        "version": digest(ROOT / "include/config/general.h"),
+    }
+    cached = {}
+    if args.fast and CACHE.exists() and OUTPUT.exists():
+        try:
+            cache = json.loads(CACHE.read_text(encoding="utf-8"))
+            if cache["fingerprint"] == fingerprint and cache["output"] == digest(OUTPUT):
+                data = json.loads(OUTPUT.read_text(encoding="utf-8"))
+                cached = {trainer["id"]: trainer for trainer in data["trainers"]}
+                level_caps = data["levelCaps"]
+            else:
+                print("Fast export: dependencies changed; rebuilding the export.")
+        except (KeyError, TypeError, ValueError, OSError) as error:
+            print(f"Fast export: invalid cache ({error}); rebuilding the export.")
+            cached = {}
+            level_caps = None
+    elif args.fast:
+        print("Fast export: no complete cache; rebuilding the export.")
 
-    for trainer, entry in zip(trainers.values(), parsed):
-        number = entry.pop("number")
-        trainer.update(entry)
-        if "rival" in trainer:
-            trainer["class"] = "RIVAL"
-        trainer["mandatory"] = any(re.match(pattern, trainer["id"]) for pattern in config["mandatory"])
-        trainer["split"] = level_cap_split(config, trainer["id"])
-        # Many scenarios result in the same team, so each team is only stored once.
-        unique = {}
-        trainer["scenarios"] = {}
-        for key, teams in scenarios.items():
-            party = teams[number]["party"]
-            team = {"randomSpecies": teams[number]["randomSpecies"],
-                    "party": [merge_genders([dict(mon) for mon in party[slot]]) for slot in sorted(party)]}
-            index = unique.setdefault(json.dumps(team, sort_keys=True), len(unique))
-            trainer["scenarios"][key] = index
-        trainer["teams"] = [json.loads(team) for team in unique]
+    entries = []
+    for trainer in trainers.values():
+        contexts = {place["map"] == "PetalburgCity_Gym" for place in trainer["places"]}
+        if len(contexts) != 1:
+            raise ValueError(f"{trainer['id']} needs separate Petalburg Gym and other-map scenarios")
+        mandatory = any(re.match(pattern, trainer["id"]) for pattern in config["mandatory"])
+        optional = any(re.match(pattern, trainer["id"]) for pattern in config.get("optional", []))
+        if mandatory and optional:
+            raise ValueError(f"{trainer['id']} matches both mandatory and optional patterns")
+        trainer["mandatory"] = True if mandatory else False if optional else None
+        previous = cached.get(trainer["id"])
+        old_contexts = {place["map"] == "PetalburgCity_Gym" for place in previous["places"]} if previous else set()
+        if previous and contexts == old_contexts:
+            trainer.update({key: previous[key] for key in ("name", "class", "double", "pic", "teams", "scenarios")})
+        else:
+            entries.append(trainer)
+
+    if cached:
+        print(f"Fast export: reusing {len(trainers) - len(entries)} trainers; exporting {len(entries)}.")
+
+    def export_batch(start):
+        batch = entries[start:start + BATCH_SIZE]
+        ids = [numbers[trainer["id"]] for trainer in batch]
+        gym = []
+        for trainer in batch:
+            contexts = {place["map"] == "PetalburgCity_Gym" for place in trainer["places"]}
+            if len(contexts) != 1:
+                raise ValueError(f"{trainer['id']} needs separate Petalburg Gym and other-map scenarios")
+            gym.append(int(contexts.pop()))
+        print(f"Exporting trainers {start + 1}-{start + len(batch)} of {len(entries)}", flush=True)
+        records = run_rom(args.elf.resolve(), args.rom_test, {
+            "gTrainerExportIds": pack(ids + [0], 2),
+            "gTrainerExportPetalburgGym": pack(gym, 1),
+            "gTrainerExportGfxIds": pack((graphics if start == 0 and not args.fast else []) + [0xFFFF], 2),
+            "gTrainerExportSkipImages": pack([int(args.fast)], 1),
+        })
+        return ids, parse_records(records)
+
+    starts = list(range(0, len(entries), BATCH_SIZE))
+    with ThreadPoolExecutor(max_workers=EXPORT_WORKERS) as executor:
+        for offset in range(0, len(starts), EXPORT_WORKERS):
+            batch_starts = starts[offset:offset + EXPORT_WORKERS]
+            for start, (ids, (parsed, scenarios, batch_caps, images)) in zip(
+                    batch_starts, executor.map(export_batch, batch_starts)):
+                batch = entries[start:start + BATCH_SIZE]
+                # Six option sets have a team per cap; six more have level caps off.
+                expected = 6 * len(batch_caps) + 6
+                if ([entry["number"] for entry in parsed] != ids or len(scenarios) != expected
+                        or any(list(teams) != ids for teams in scenarios.values())
+                        or (level_caps is not None and batch_caps != level_caps)):
+                    sys.exit(f"Export incomplete: got {len(parsed)} of {len(ids)} trainers and {len(scenarios)} scenarios")
+                level_caps = batch_caps
+                for key, image in images.items():
+                    write_png(IMAGE_DIR / f"{key}.png", image["width"], image["height"], image["palette"], image["pixels"])
+
+                for trainer, entry in zip(batch, parsed):
+                    number = entry.pop("number")
+                    trainer.update(entry)
+                    if "rival" in trainer:
+                        trainer["class"] = "RIVAL"
+                    # Many scenarios result in the same team, so each team is only stored once.
+                    unique = {}
+                    trainer["scenarios"] = {}
+                    for key, teams in scenarios.items():
+                        source = teams[number]
+                        party = source["party"]
+                        if source["randomSpecies"]:
+                            by_species = {}
+                            variants = merge_genders([dict(mon) for slot in sorted(party) for mon in party[slot]])
+                            for mon in variants:
+                                by_species.setdefault(mon.get("showdownSpecies", mon["species"]), []).append(mon)
+                            slots = list(by_species.values())
+                        else:
+                            slots = [merge_genders([dict(mon) for mon in party[slot]]) for slot in sorted(party)]
+                        team = {"randomSpecies": teams[number]["randomSpecies"],
+                                "party": slots}
+                        index = unique.setdefault(json.dumps(team, sort_keys=True), len(unique))
+                        trainer["scenarios"][key] = index
+                    trainer["teams"] = [json.loads(team) for team in unique]
+    for trainer in trainers.values():
         for place in trainer["places"]:
             number = place.pop("graphics")
             place["sprite"] = None if number is None else f"data/images/overworld{number}.png"
+
+    if not args.fast:
+        missing = {path for trainer in trainers.values() for path in image_paths(trainer)
+                   if not (TOOL_DIR / "web" / path).is_file()}
+        if missing:
+            sys.exit(f"Export incomplete: {len(missing)} referenced images are missing")
 
     names = section_names()
     sections = dict.fromkeys(place["location"] for t in trainers.values() for place in t["places"])
@@ -301,6 +466,8 @@ def main():
         "trainers": list(trainers.values()),
     }
     OUTPUT.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    CACHE.write_text(json.dumps({"fingerprint": fingerprint, "output": digest(OUTPUT)}, indent=2) + "\n",
+                     encoding="utf-8")
     print(f"Wrote {len(trainers)} trainers to {OUTPUT.relative_to(ROOT)}")
 
 

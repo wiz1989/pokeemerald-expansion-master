@@ -1,4 +1,5 @@
 {
+    "includeAllMaps": true,
     "maps": [
         "Route102",
         {"map": "Route103", "onlyTrainers": "TRAINER_(MAY|BRENDAN)_"},
@@ -6,19 +7,35 @@
         "PetalburgWoods",
         "RustboroCity_Gym"
     ],
+    "excludeMaps": [
+        "^BattleFrontier_",
+        "^TrainerHill_",
+        "^SSTidal",
+        "^MeteorFalls_StevensCave$",
+        "^Route110_TrickHousePuzzle8$"
+    ],
+    "excludeTrainers": [
+        "TRAINER_MIU_AND_YUKI",
+        "TRAINER_WALLY_VR_2"
+    ],
     "mandatory": [
         "TRAINER_(MAY|BRENDAN)_ROUTE_103_",
         "TRAINER_GRUNT_PETALBURG_WOODS$",
         "TRAINER_ROXANNE_1$"
     ],
-    "defaultSplit": 1,
-    "splits": {
-        "_ROUTE_103_": 0,
-        "_RUSTBORO_(TREECKO|TORCHIC|MUDKIP)": 2
-    },
+    "optional": [],
     "overworld": {
         "TRAINER_MAY_": "OBJ_EVENT_GFX_RIVAL_MAY_NORMAL",
         "TRAINER_BRENDAN_": "OBJ_EVENT_GFX_RIVAL_BRENDAN_NORMAL",
-        "TRAINER_GRUNT_PETALBURG_WOODS": "OBJ_EVENT_GFX_AQUA_MEMBER_M"
+        "TRAINER_GRUNT_PETALBURG_WOODS$": "OBJ_EVENT_GFX_AQUA_MEMBER_M",
+        "TRAINER_WALLY_": "OBJ_EVENT_GFX_WALLY",
+        "TRAINER_VICTOR$": "OBJ_EVENT_GFX_MAN_1",
+        "TRAINER_VICTORIA$": "OBJ_EVENT_GFX_POKEFAN_F",
+        "TRAINER_VIVI$": "OBJ_EVENT_GFX_LASS",
+        "TRAINER_VICKY$": "OBJ_EVENT_GFX_EXPERT_F",
+        "TRAINER_NORMAN_1$": "OBJ_EVENT_GFX_NORMAN",
+        "TRAINER_GRUNT_SPACE_CENTER_[567]$": "OBJ_EVENT_GFX_MAGMA_MEMBER_M",
+        "TRAINER_WALLACE$": "OBJ_EVENT_GFX_STEVEN",
+        "TRAINER_ARCHIE$": "OBJ_EVENT_GFX_ARCHIE"
     }
 }
