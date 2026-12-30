@@ -49,7 +49,8 @@ Then open <http://localhost:8000>. Select your current level cap when Level Caps
 
 ## Follow the game in mGBA
 
-The page can select the player's current location automatically:
+The page can select the player's current location automatically. Players get these steps from
+`web/connect.html`, which the page links as **How to connect**:
 
 1. Download `trainer_guide.lua` from the page.
 2. In mGBA 0.10 or newer, load the game and then the script under

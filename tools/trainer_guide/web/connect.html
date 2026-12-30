@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>How to connect – Trainer Guide</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="help">
+    <h1>How to connect the Trainer Guide to mGBA</h1>
+    <p>The guide page can follow your game with a LUA script and show the trainers around you. You need
+        <a href="https://mgba.io/downloads.html">mGBA</a> 0.10 or newer on the same computer as your browser,
+        and the latest release of the game. Please be aware that this connection only works with mGBA Desktop and not on mobile devices.</p>
+
+    <h2>Set up the LUA script</h2>
+    <ol>
+        <li><a href="trainer_guide.lua" download>Download the script</a> (<code>trainer_guide.lua</code>)
+            and save it in a local folder where it can stay.</li>
+        <li>Start your game in mGBA.</li>
+        <li>Open <strong>Tools &gt; Scripting…</strong>, then choose
+            <strong>File &gt; Load script…</strong> and select the downloaded file.</li>
+        <li>The scripting window should show <code>Trainer Guide: ready on port 8765</code>.</li>
+        <li>On the <a href="./">guide page</a>, tick <strong>Follow mGBA</strong>.
+            If your browser asks for permission to connect to this device or your local network, allow it.</li>
+    </ol>
+
+    <h2>Load the script automatically (mGBA 0.11 or newer)</h2>
+    <p>In the scripting window, choose <strong>File &gt; Edit autorun scripts…</strong> and add
+        <code>trainer_guide.lua</code>. From then on it starts together with your game.</p>
+
+    <h2>What does the LUA script do?</h2>
+    <ul>
+        <li><strong>Follow mGBA</strong> selects your current location and lists the closest trainers first.</li>
+        <li><strong>Use game settings</strong> takes your character, starter, level cap and difficulty options
+            from the game. It deactivates manual input of these settings.</li>
+        <li><strong>Hide defeated</strong> removes the trainers you have already beaten.</li>
+    </ul>
+    <p>Changes in the game show up once you are walking around again.</p>
+
+    <h2>If it does not connect</h2>
+    <ul>
+        <li><em>No answer from mGBA</em>: check that your game is running and the scripting window shows no
+            errors, then load the script again. Also check that your browser allows the guide page to connect
+            to this device or your local network.</li>
+        <li><em>Could not use port 8765</em>: the script is already loaded, or another mGBA window or
+            program uses the port.</li>
+        <li>The connection stops when you switch to the browser: turn off the mGBA setting which pauses
+            the game while its window is inactive.</li>
+        <li><em>Need a newer ROM</em> or <em>does not support live mode</em>: update your game to the
+            latest release.</li>
+        <li>After replacing the script with a newer one, restart mGBA.</li>
+    </ul>
+    <p>The script only accepts connections from your own computer. It reports your game version, position,
+        the settings which affect trainers and which trainers are defeated.</p>
+</body>
+</html>
