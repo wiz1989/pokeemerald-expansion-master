@@ -20,7 +20,8 @@ make -j16 trainer-export fast
 Fast mode reuses trainer teams when the ROM, export tools and cached output are unchanged.
 It updates metadata and exports newly discovered trainers, but does not generate or check images;
 some pictures may be missing or outdated until a full export.
-Changes to shared dependencies trigger a full export. In particular, editing even one trainer
+Changes to party-generation dependencies trigger a full export. Text/export metadata changes refresh
+only boss, Elite Four, champion, partner and Petalburg Gym entries. In particular, editing even one trainer
 currently triggers a full export: trainer data can affect compiled addresses and the game uses
 party data to determine Pokémon personalities. Run `trainer-export` without `fast` to force a
 fresh export.

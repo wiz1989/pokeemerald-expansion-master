@@ -342,6 +342,35 @@ def parse_records(records):
     """Turns the flat list of printed records into trainer entries, teams per scenario, level caps and images."""
     charmap = load_charmap()
     regions = showdown_names()
+    rule_names = {
+        1: "Banned Type",
+        2: "Banned Move Type",
+        3: "No Healing",
+        4: "No Critical Hits",
+        5: "No Recoil",
+        6: "No STAB",
+        7: "Only STAB",
+        8: "No Super Effective Moves",
+        9: "1 HP",
+        10: "1 PP",
+        11: "Different Gender",
+        12: "No Switching",
+        13: "Perish Count",
+        14: "No Repeating Moves",
+        15: "No Priority",
+        16: "No Held Items",
+        17: "No Abilities",
+        18: "No Status Conditions",
+        19: "No Setup",
+        20: "Trick Room",
+        21: "No Physical Moves",
+        22: "No Special Moves",
+        23: "No Status Moves",
+        24: "Inverse Battle",
+        25: "First Move Only",
+        26: "Truant",
+        27: "No Misses",
+    }
 
     def text(value):
         return "".join(charmap.get(byte, "?") for byte in bytes.fromhex(value))
@@ -361,7 +390,12 @@ def parse_records(records):
                 level_caps[record["split"]] = record["levelCap"]
         elif kind == "team":
             team = teams[(record["id"], bool(record["paired"]))] = {
-                "randomSpecies": bool(record["randomSpecies"]), "partner": bool(record["partner"]), "party": {}}
+                "randomSpecies": bool(record["randomSpecies"]), "partner": bool(record["partner"]),
+                "party": {}, "rules": []}
+        elif kind == "ruleList":
+            team["rules"] = []
+        elif kind == "rule":
+            team["rules"].append(rule_names.get(record["value"], f"Battle Rule {record['value']}"))
         elif kind == "image":
             image = images.setdefault(record.pop("key"), {**record, "palette": b"", "pixels": b""})
             image["palette"] = image["pixels"] = b""
@@ -451,16 +485,59 @@ def main():
         "sections": digest(ROOT / "src/data/region_map/region_map_sections.json"),
         "version": digest(ROOT / "include/config/general.h"),
     }
+    party_paths = (
+        "src/battle_main.c",
+        "src/battle_setup.c",
+        "src/battle_tower.c",
+        "src/pokemon.c",
+        "src/caps.c",
+        "src/difficulty.c",
+        "src/trainer_see.c",
+        "src/data/trainers.party",
+        "src/data/battle_partners.party",
+        "include/data.h",
+        "include/trainer_export.h",
+        "include/constants/species.h",
+        "include/constants/opponents.h",
+        "include/constants/battle_partner.h",
+        "charmap.txt",
+        "src/data/region_map/region_map_sections.json",
+        "include/config/general.h",
+    )
+    metadata_paths = (
+        "tools/trainer_guide/export.py",
+        "tools/trainer_guide/config.json",
+        "src/trainer_export.c",
+        "src/battle_rules.c",
+        "include/battle_rules.h",
+        "include/constants/battle_rules.h",
+        "data/maps/map_groups.json",
+    )
+    party_fingerprint = {path: digest(ROOT / path) for path in party_paths}
+    party_fingerprint["romTest"] = fingerprint["romTest"]
+    party_fingerprint["patchElf"] = fingerprint["patchElf"]
+    metadata_fingerprint = {path: digest(ROOT / path) for path in metadata_paths}
     cached = {}
+    party_changed = True
+    metadata_changed = True
     if args.fast and CACHE.exists() and OUTPUT.exists():
         try:
             cache = json.loads(CACHE.read_text(encoding="utf-8"))
-            if cache["fingerprint"] == fingerprint and cache["output"] == digest(OUTPUT):
-                data = json.loads(OUTPUT.read_text(encoding="utf-8"))
-                cached = {trainer["id"]: trainer for trainer in data["trainers"]}
-                level_caps = data["levelCaps"]
+            if cache["output"] == digest(OUTPUT):
+                cache_party = cache.get("partyFingerprint")
+                cache_metadata = cache.get("metadataFingerprint")
+                if cache_party == party_fingerprint:
+                    data = json.loads(OUTPUT.read_text(encoding="utf-8"))
+                    cached = {trainer["id"]: trainer for trainer in data["trainers"]}
+                    level_caps = data["levelCaps"]
+                    party_changed = False
+                    metadata_changed = cache_metadata != metadata_fingerprint
+                    if metadata_changed:
+                        print("Fast export: rule/export metadata changed; refreshing special trainers.")
+                else:
+                    print("Fast export: party dependencies changed; rebuilding the export.")
             else:
-                print("Fast export: dependencies changed; rebuilding the export.")
+                print("Fast export: cached output changed; rebuilding the export.")
         except (KeyError, TypeError, ValueError, OSError) as error:
             print(f"Fast export: invalid cache ({error}); rebuilding the export.")
             cached = {}
@@ -480,9 +557,14 @@ def main():
         trainer["mandatory"] = True if mandatory else False if optional else None
         previous = cached.get(trainer["id"])
         old_contexts = {place["map"] == "PetalburgCity_Gym" for place in previous["places"]} if previous else set()
+        refresh_special = (metadata_changed
+                           and (True in contexts
+                                or bool(previous and previous.get("boss"))
+                                or bool(trainer.get("partner"))))
         if (previous and contexts == old_contexts
                 and previous.get("pairedPrimary") == trainer.get("pairedPrimary")
-                and previous.get("multi") == trainer.get("multi")):
+                and previous.get("multi") == trainer.get("multi")
+                and not refresh_special):
             keys = ("name", "class", "double", "pic", "boss", "winstrate", "teams", "scenarios")
             trainer.update({key: previous[key] for key in keys})
             if trainer.get("pairedPrimary"):
@@ -555,7 +637,8 @@ def main():
                                 slots = list(by_species.values())
                             else:
                                 slots = [merge_genders([dict(mon) for mon in party[slot]]) for slot in sorted(party)]
-                            team = {"randomSpecies": source["randomSpecies"], "party": slots}
+                            team = {"randomSpecies": source["randomSpecies"], "party": slots,
+                                    "rules": source.get("rules", [])}
                             indexes[key] = unique.setdefault(json.dumps(team, sort_keys=True), len(unique))
                         prefix = "paired" if paired else ""
                         trainer[prefix + ("Scenarios" if paired else "scenarios")] = indexes
@@ -589,7 +672,10 @@ def main():
         "linkedBattles": links,
     }
     OUTPUT.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    CACHE.write_text(json.dumps({"fingerprint": fingerprint, "output": digest(OUTPUT)}, indent=2) + "\n",
+    CACHE.write_text(json.dumps({"fingerprint": fingerprint,
+                                 "partyFingerprint": party_fingerprint,
+                                 "metadataFingerprint": metadata_fingerprint,
+                                 "output": digest(OUTPUT)}, indent=2) + "\n",
                      encoding="utf-8")
     print(f"Wrote {len(trainers)} trainers to {OUTPUT.relative_to(ROOT)}")
 

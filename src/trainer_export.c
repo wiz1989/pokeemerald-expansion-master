@@ -8,6 +8,7 @@
 #include "battle_setup.h"
 #include "battle_tower.h"
 #include "battle_util.h"
+#include "battle_rules.h"
 #include "caps.h"
 #include "data.h"
 #include "decompress.h"
@@ -25,6 +26,7 @@
 #include "trainer_export.h"
 #include "constants/characters.h"
 #include "constants/battle_partner.h"
+#include "constants/battle_rules.h"
 #include "constants/flags.h"
 #include "constants/maps.h"
 #include "constants/opponents.h"
@@ -281,6 +283,99 @@ static void ExportTrainerInfo(u16 trainerId)
     ExportTrainerPic(pic);
 }
 
+static void ExportSpecialRules(u16 trainerId, bool32 paired)
+{
+    u32 i;
+
+    if (IsBossTrainer(trainerId))
+    {
+        if (IsE4Trainer(trainerId) && gSaveBlock2Ptr->bossUpgrade)
+        {
+            const u8 eliteFourRules[] =
+            {
+                BATTLERULE_NOSTAB,
+                BATTLERULE_NOSUPEREFFECTIVE,
+                BATTLERULE_BANNEDMOVECAT_PHYSICAL,
+                BATTLERULE_BANNEDMOVECAT_SPECIAL,
+            };
+            u32 count = ARRAY_COUNT(eliteFourRules);
+            EXPORT_PRINT("TG {\"type\":\"ruleList\",\"id\":%d,\"paired\":%d,\"count\":%d",
+                         trainerId, paired, count);
+            for (i = 0; i < count; i++)
+                EXPORT_PRINT("TG {\"type\":\"rule\",\"value\":%d}", eliteFourRules[i]);
+        }
+        else if (IsChampion(trainerId) && gSaveBlock2Ptr->bossUpgrade)
+        {
+            EXPORT_PRINT("TG {\"type\":\"ruleList\",\"id\":%d,\"paired\":%d,\"count\":%d",
+                         trainerId, paired, 1);
+            EXPORT_PRINT("TG {\"type\":\"rule\",\"value\":%d}", BATTLERULE_NOSTAB);
+        }
+        else if (HasLimitedRulesPool(trainerId) && gSaveBlock2Ptr->bossUpgrade)
+        {
+            for (i = 0; i < GetBossPoolsCount(); i++)
+            {
+                if (gBossRulePools[i].trainerId == trainerId)
+                {
+                    EXPORT_PRINT("TG {\"type\":\"ruleList\",\"id\":%d,\"paired\":%d,\"count\":%d",
+                                 trainerId, paired, BOSS_RULE_POOL_SIZE);
+                    for (u32 rule = 0; rule < BOSS_RULE_POOL_SIZE; rule++)
+                        EXPORT_PRINT("TG {\"type\":\"rule\",\"value\":%d}", gBossRulePools[i].rules[rule]);
+                    break;
+                }
+            }
+        }
+        else
+        {
+            u32 count = 0;
+            for (i = 1; i < GetBattleRuleCount(); i++)
+            {
+                if (IsBossRule(i))
+                    count++;
+            }
+            EXPORT_PRINT("TG {\"type\":\"ruleList\",\"id\":%d,\"paired\":%d,\"count\":%d",
+                         trainerId, paired, count);
+            for (i = 1; i < GetBattleRuleCount(); i++)
+            {
+                if (IsBossRule(i))
+                    EXPORT_PRINT("TG {\"type\":\"rule\",\"value\":%d}", i);
+            }
+        }
+        return;
+    }
+
+    u8 petalburgRule = BATTLERULE_NONE;
+    switch (trainerId)
+    {
+    case TRAINER_MARY:
+        petalburgRule = BATTLERULE_BANNEDMOVECAT_SPECIAL;
+        break;
+    case TRAINER_RANDALL:
+        petalburgRule = BATTLERULE_NOSAMESEX;
+        break;
+    case TRAINER_ALEXIA:
+        petalburgRule = BATTLERULE_NOMISSES;
+        break;
+    case TRAINER_PARKER:
+        petalburgRule = BATTLERULE_NOSWITCHING;
+        break;
+    case TRAINER_GEORGE:
+        petalburgRule = BATTLERULE_PERISHCOUNT;
+        break;
+    case TRAINER_BERKE:
+        petalburgRule = BATTLERULE_INVERSE;
+        break;
+    case TRAINER_JODY:
+        petalburgRule = BATTLERULE_BANNEDMOVECAT_STATUS;
+        break;
+    }
+    if (petalburgRule != BATTLERULE_NONE)
+    {
+        EXPORT_PRINT("TG {\"type\":\"ruleList\",\"id\":%d,\"paired\":%d,\"count\":%d",
+                     trainerId, paired, 1);
+        EXPORT_PRINT("TG {\"type\":\"rule\",\"value\":%d}", petalburgRule);
+    }
+}
+
 static void ExportGruntEvolution(u16 trainerId, u16 baseSpecies, u16 species, u8 level, u32 *slot, u32 depth)
 {
     const struct Evolution *evolutions = GetSpeciesEvolutions(species);
@@ -343,6 +438,7 @@ static void ExportTeam(u16 trainerId, u16 primary, bool32 paired, bool32 multi)
 
     EXPORT_PRINT("TG {\"type\":\"team\",\"id\":%d,\"paired\":%d,\"partner\":%d,\"randomSpecies\":%d}",
                  trainerId, paired, partner, randomSpecies);
+    ExportSpecialRules(trainerId, paired);
 
     if (randomSpecies)
     {

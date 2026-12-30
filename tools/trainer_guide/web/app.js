@@ -159,6 +159,12 @@ function gruntPool(slots, message = "Grunt single battles will always randomize 
     return container;
 }
 
+function rulesHint(team) {
+    if (!team || !team.rules || !team.rules.length) return null;
+    const label = team.rules.length === 1 ? "Battle rule: " : "Possible Battle rules: ";
+    return element("p", "hint", label + team.rules.join(", "));
+}
+
 // Must match scenario_key() in export.py.
 function scenarioKey(split) {
     // The Lilycove rival only matters for harder trainers.
@@ -207,7 +213,10 @@ function trainerSection(trainer, location, levelCaps, battles = [trainer], selec
         return section;
     }
 
-    const { party: slots, randomSpecies } = trainer.teams[trainer.scenarios[scenarioKey(split)]];
+    const selectedTeam = trainer.teams[trainer.scenarios[scenarioKey(split)]];
+    const rules = rulesHint(selectedTeam);
+    if (rules) section.append(rules);
+    const { party: slots, randomSpecies } = selectedTeam;
     if (randomSpecies) {
         section.append(gruntPool(slots));
         return section;
@@ -256,6 +265,16 @@ function linkedBattleSection(link, trainers, partner, levelCaps) {
         const parties = trainers.map(trainer => mode === "double"
             ? trainer.pairedTeams[trainer.pairedScenarios[key]]
             : trainer.teams[trainer.scenarios[key]]);
+        const rules = [];
+        for (const party of parties) {
+            for (const rule of party.rules || []) {
+                if (!rules.includes(rule)) rules.push(rule);
+            }
+        }
+        if (rules.length) {
+            const label = rules.length === 1 ? "Battle rule: " : "Possible Battle rules: ";
+            content.append(element("p", "hint", label + rules.join(", ")));
+        }
         const sharedPool = mode === "double" && parties.every(team => team.randomSpecies)
             && JSON.stringify(parties[0].party) === JSON.stringify(parties[1].party);
         if (mode === "double" && !sharedPool && parties.every(team => team.randomSpecies)) {
