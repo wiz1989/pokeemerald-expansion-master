@@ -127,7 +127,7 @@ def collect_trainers(config):
     objects = map_objects(map_names)
     shared = read("data/scripts/gabby_and_ty.inc")
     gabby_ids = {}
-    for battle in range(1, 5):
+    for battle in range(1, 7):
         ids = []
         for person in ("Gabby", "Ty"):
             match = re.search(rf"^GabbyAndTy_EventScript_{person}Battle{battle}::\s*\n"
@@ -145,7 +145,7 @@ def collect_trainers(config):
             entry = {"map": entry}
         _, found = scan_map(entry["map"], objects)
         # These battles are declared in a shared script rather than the map scripts.
-        for battle in range(1, 5):
+        for battle in range(1, 7):
             places = [place for person in ("Gabby", "Ty")
                       for place in objects.get(f"GabbyAndTy_EventScript_{person}Battle{battle}", [])
                       if place["map"] == entry["map"]]
@@ -431,9 +431,9 @@ def parse_records(records):
             mon["gender"] = {0x00: "M", 0xFE: "F", 0xFF: None}[record["gender"]]
             mon["genderMask"] = record["mask"]
         elif kind == "trait":
+            random_nature = record.pop("randomNature")
             mon.update({key: text(value) for key, value in record.items()})
-            # Hardy is what the game uses for natures which trainers.party does not set.
-            if mon["nature"] == "Hardy" and not team["partner"]:
+            if random_nature:
                 mon["nature"] = None
         elif kind == "move":
             mon["moves"].append(text(record["name"]))

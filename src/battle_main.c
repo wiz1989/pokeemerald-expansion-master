@@ -2112,7 +2112,13 @@ u8 CreateNPCTrainerPartyFromTrainer(struct Pokemon *party, const struct Trainer 
                 personalityValue = (personalityValue & 0xFFFFFF00) | GeneratePersonalityForGender(MON_FEMALE, partyData[monIndex].species);
             else if (partyData[monIndex].gender == TRAINER_MON_RANDOM_GENDER)
                 personalityValue = (personalityValue & 0xFFFFFF00) | GeneratePersonalityForGender(Random() & 1 ? MON_MALE : MON_FEMALE, partyData[monIndex].species);
-            ModifyPersonalityForNature(&personalityValue, partyData[monIndex].nature);
+#ifdef TRAINER_EXPORT
+            u32 personalityBeforeNature = personalityValue;
+#endif
+            if (partyData[monIndex].nature == NATURE_RANDOM)
+                ModifyPersonalityForNature(&personalityValue, Random() % NUM_NATURES);
+            else
+                ModifyPersonalityForNature(&personalityValue, partyData[monIndex].nature);
             if (partyData[monIndex].isShiny)
             {
                 otIdType = OT_ID_PRESET;
@@ -2173,7 +2179,8 @@ u8 CreateNPCTrainerPartyFromTrainer(struct Pokemon *party, const struct Trainer 
                     species = evoSpecies;
             }
 #ifdef TRAINER_EXPORT
-            TrainerExport_RecordGenders(i, &partyData[monIndex], species, personalityValue, personalityHash);
+            TrainerExport_RecordGenders(i, &partyData[monIndex], species, personalityBeforeNature,
+                                        partyData[monIndex].gender == TRAINER_MON_RANDOM_GENDER);
 #endif
             CreateMon(&party[i], species, level, 0, TRUE, personalityValue, otIdType, fixedOtId);
             SetMonData(&party[i], MON_DATA_HELD_ITEM, &partyData[monIndex].heldItem);

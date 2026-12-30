@@ -55,6 +55,7 @@ const volatile u8 gTrainerExportSkipImages = FALSE;
 // Every variant of every scenario refers to a picture, but each one only has to be printed once.
 static EWRAM_DATA u8 sPrintedMonPics[NUM_SPECIES * 4 / 8 + 1] = {0};
 static EWRAM_DATA u8 sGenderMasks[PARTY_SIZE] = {0};
+static EWRAM_DATA u8 sPartyNatures[PARTY_SIZE] = {0};
 
 // Same order as the level cap list in caps.c
 // Names are printed as hex so that the export script can decode every character with charmap.txt.
@@ -173,24 +174,26 @@ static u8 GenderMask(u8 gender)
     return 4;
 }
 
-void TrainerExport_RecordGenders(u32 slot, const struct TrainerMon *entry, u16 species, u32 personality, u32 hash)
+void TrainerExport_RecordGenders(u32 slot, const struct TrainerMon *entry, u16 species, u32 personality, bool32 randomGender)
 {
     u32 candidate;
     u8 mask = 0;
-    u32 i;
+    u32 i, nature;
     const u8 genders[] = {MON_MALE, MON_FEMALE};
 
-    if (entry->gender != TRAINER_MON_RANDOM_GENDER)
+    sPartyNatures[slot] = entry->nature;
+    for (i = 0; i < (randomGender ? ARRAY_COUNT(genders) : 1); i++)
     {
-        sGenderMasks[slot] = GenderMask(GetGenderFromSpeciesAndPersonality(species, personality));
-        return;
-    }
-
-    for (i = 0; i < ARRAY_COUNT(genders); i++)
-    {
-        candidate = (hash << 8) | GeneratePersonalityForGender(genders[i], entry->species);
-        ModifyPersonalityForNature(&candidate, entry->nature);
-        mask |= GenderMask(GetGenderFromSpeciesAndPersonality(species, candidate));
+        for (nature = 0; nature < NUM_NATURES; nature++)
+        {
+            if (entry->nature != NATURE_RANDOM && nature != entry->nature)
+                continue;
+            candidate = randomGender
+                ? (personality & 0xFFFFFF00) | GeneratePersonalityForGender(genders[i], entry->species)
+                : personality;
+            ModifyPersonalityForNature(&candidate, nature);
+            mask |= GenderMask(GetGenderFromSpeciesAndPersonality(species, candidate));
+        }
     }
     sGenderMasks[slot] = mask;
 }
@@ -208,9 +211,10 @@ static void PrintMon(u32 slot, u32 partySlot, struct Pokemon *mon)
                  GetMonData(mon, MON_DATA_LEVEL),
                  pic);
     EXPORT_PRINT("TG {\"type\":\"gender\",\"gender\":%d,\"mask\":%d}", GetMonGender(mon), sGenderMasks[partySlot]);
-    EXPORT_PRINT("TG {\"type\":\"trait\",\"ability\":\"%s\",\"nature\":\"%s\",\"item\":\"%s\"}",
+    EXPORT_PRINT("TG {\"type\":\"trait\",\"ability\":\"%s\",\"nature\":\"%s\",\"randomNature\":%d,\"item\":\"%s\"}",
                  Hex(gAbilitiesInfo[GetMonAbility(mon)].name),
                  Hex(gNaturesInfo[GetNature(mon)].name),
+                 sPartyNatures[partySlot] == NATURE_RANDOM,
                  item != ITEM_NONE ? Hex(GetItemName(item)) : "");
 
     for (i = 0; i < MAX_MON_MOVES; i++)
@@ -231,12 +235,13 @@ static void PrintMon(u32 slot, u32 partySlot, struct Pokemon *mon)
 }
 
 // Hash of everything that can differ between two rolls of the same party slot
-static u32 VariantHash(struct Pokemon *mon)
+static u32 VariantHash(struct Pokemon *mon, u32 partySlot)
 {
     u32 i, hash = GetMonData(mon, MON_DATA_SPECIES);
 
     hash = hash * 31 + GetMonAbility(mon);
     hash = hash * 31 + GetMonGender(mon);
+    hash = hash * 31 + sPartyNatures[partySlot];
     hash = hash * 31 + GetMonData(mon, MON_DATA_HELD_ITEM);
     for (i = 0; i < MAX_MON_MOVES; i++)
         hash = hash * 31 + GetMonData(mon, MON_DATA_MOVE1 + i);
@@ -445,13 +450,6 @@ static void ExportTeam(u16 trainerId, u16 primary, bool32 paired, bool32 multi)
                                                         [trainerId - TRAINER_PARTNER(PARTNER_NONE)];
             FillPartnerParty(trainerId);
             partySize = min(ally->partySize, PARTY_SIZE / 2);
-            for (i = 0; i < partySize; i++)
-            {
-                struct Pokemon *mon = &gPlayerParty[PARTY_SIZE / 2 + i];
-                u32 personality = GetMonData(mon, MON_DATA_PERSONALITY);
-                TrainerExport_RecordGenders(i, &ally->party[i], GetMonData(mon, MON_DATA_SPECIES),
-                                            personality, personality >> 8);
-            }
         }
         else
         {
@@ -462,7 +460,7 @@ static void ExportTeam(u16 trainerId, u16 primary, bool32 paired, bool32 multi)
         for (i = 0; i < partySize; i++)
         {
             struct Pokemon *mon = partner ? &gPlayerParty[PARTY_SIZE / 2 + i] : &gEnemyParty[i];
-            hash = VariantHash(mon);
+            hash = VariantHash(mon, i);
             for (j = 0; j < seenCount[i] && seen[i][j] != hash; j++)
                 ;
             if (j == seenCount[i] && j < MAX_VARIANTS)

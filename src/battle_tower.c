@@ -19,6 +19,7 @@
 #include "new_game.h"
 #include "string_util.h"
 #include "data.h"
+#include "trainer_export.h"
 #include "link.h"
 #include "field_message_box.h"
 #include "tv.h"
@@ -3010,7 +3011,13 @@ void FillPartnerParty(u16 trainerId)
                 personality = (personality & 0xFFFFFF00) | GeneratePersonalityForGender(MON_MALE, partyData[i].species);
             else if (partyData[i].gender == TRAINER_MON_FEMALE)
                 personality = (personality & 0xFFFFFF00) | GeneratePersonalityForGender(MON_FEMALE, partyData[i].species);
-            ModifyPersonalityForNature(&personality, partyData[i].nature);
+#ifdef TRAINER_EXPORT
+            TrainerExport_RecordGenders(i, &partyData[i], partyData[i].species, personality, FALSE);
+#endif
+            if (partyData[i].nature == NATURE_RANDOM)
+                ModifyPersonalityForNature(&personality, Random() % NUM_NATURES);
+            else
+                ModifyPersonalityForNature(&personality, partyData[i].nature);
             CreateMon(&gPlayerParty[i + 3], partyData[i].species, partyData[i].lvl, 0, TRUE, personality, OT_ID_PRESET, otID);
             j = partyData[i].isShiny;
             SetMonData(&gPlayerParty[i + 3], MON_DATA_IS_SHINY, &j);

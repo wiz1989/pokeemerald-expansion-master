@@ -189,7 +189,7 @@ function scenarioKey(split) {
     return levelCapsBox.checked ? `${key}-${split}` : key;
 }
 
-function trainerSection(trainer, location, levelCaps, battles = [trainer], selectedPlaces = null) {
+function trainerSection(trainer, location, levelCaps, battles = [trainer], selectedPlaces = null, hasFinalRematch = false) {
     const section = element("section", "trainer");
     const header = element("div", "trainer-header");
     const places = selectedPlaces || trainer.places.filter(p => p.location === location);
@@ -214,11 +214,13 @@ function trainerSection(trainer, location, levelCaps, battles = [trainer], selec
     if (trainer.gabbyBattle) {
         const choices = element("p", "variants", "Battle: ");
         for (const battle of battles) {
-            const button = element("button", "", String(battle.gabbyBattle));
+            const label = battle.gabbyBattle <= 3 ? "First Battle" :
+                battle.gabbyBattle === 6 && hasFinalRematch ? "Final Rematch" : "Rematch";
+            const button = element("button", "", label);
             button.type = "button";
             button.setAttribute("aria-pressed", battle === trainer);
             button.addEventListener("click", () => {
-                const replacement = trainerSection(battle, location, levelCaps, battles, selectedPlaces);
+                const replacement = trainerSection(battle, location, levelCaps, battles, null, hasFinalRematch);
                 replacement.order = section.order;
                 section.replaceWith(replacement);
             });
@@ -454,6 +456,7 @@ function render(data) {
     const visited = new Set();
     const trainers = data.trainers.filter(t => !t.partner && t.places.some(p => p.location === location));
     const visible = trainers.filter(t => !t.rival || isPlayersRival(t.rival));
+    const hasFinalRematch = trainers.some(t => t.gabbyBattle === 4 || t.gabbyBattle === 5);
     const gabbyBattles = visible.filter(t => t.gabbyBattle && matchesFilters(t) && !isDefeated(t))
         .sort((a, b) => a.gabbyBattle - b.gabbyBattle);
     const sections = [];
@@ -477,7 +480,7 @@ function render(data) {
         if (unlinked.length && matchesFilters(trainer) && !isDefeated(trainer)
                 && (!trainer.gabbyBattle || trainer === gabbyBattles[0])) {
             sections.push(trainerSection(trainer, location, data.levelCaps,
-                trainer.gabbyBattle ? gabbyBattles : [trainer], unlinked));
+                trainer.gabbyBattle ? gabbyBattles : [trainer], unlinked, hasFinalRematch));
         }
     }
     if (trainers.some(t => t.rival && matchesFilters(t) && !isDefeated(t))

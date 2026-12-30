@@ -1,6 +1,8 @@
 # Trainer Guide
 
 A static web page that lists trainer teams by location, with locations ordered alphabetically.
+Omitted trainer Pokémon natures are shown as "Random"; explicitly specified natures are shown by name.
+Showdown imports use a neutral nature when the nature is omitted.
 
 ## Update the data
 
@@ -91,13 +93,11 @@ His levels are fixed by the game, and Bosses+ selects his harder team.
 
 - Rematch battle commands are not included; later encounters declared as normal battles may appear.
 - Only battles directly declared in map scripts are discovered; dynamically generated encounters and
-  battles declared elsewhere need additional handling, except Gabby & Ty's first four battles and
+  battles declared elsewhere need additional handling, except Gabby & Ty's battles and
   the Mossdeep Space Center multi battle.
 - Grunt pools show every possible species and evolution, not a sampled team.
 - Paired grunts show individual Pokémon exports, not a randomly assembled full-team export.
 - Split evolution variants for other trainers are sampled rather than exhaustive.
 - Story encounters may need an `overworld` override if their battle script is not linked to a map object.
-- Natures which `trainers.party` does not set are shown as "Random", but the game still uses Hardy for them.
-  Randomizing them in the game is planned after this tool is finished.
 - Only the configured trainer pairs are linked; the game can also pair other trainers who see the player
   at the same time.

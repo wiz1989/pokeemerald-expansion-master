@@ -72,6 +72,7 @@
 #define NATURE_CAREFUL  23 // +SpDef -SpAtk
 #define NATURE_QUIRKY   24 // Neutral
 #define NUM_NATURES     25
+#define NATURE_RANDOM   NUM_NATURES
 
 // Pokémon Stats
 #define STAT_HP      0
