@@ -1,13 +1,37 @@
 -- Trainer Guide live connection for mGBA 0.10 or newer.
 -- Load it with Tools > Scripting > File > Load script, then tick "Follow mGBA" on the guide page.
--- It only listens on this computer and only reports the game version and the current map.
+-- It only listens on this computer and only reports the game version, the player's position,
+-- the settings which affect trainers and which trainers are defeated.
 
 -- mGBA runs all scripts in one environment, so everything stays local.
 local PORT = 8765
 local MAGIC = "TGUIDE1\0"
 local ROM_START = 0x08000000
 local EWRAM_START, EWRAM_END = 0x02000000, 0x0203FFFF
+local TRAINER_FLAG_BYTES = 108
 local server
+
+-- The settings and defeated trainers, or nothing for ROMs which do not provide them.
+local function progress(header)
+    if emu:read8(header + 11) < 1 then
+        return ""
+    end
+    local address = emu:read32(header + 16)
+    if emu:read8(address) == 0 then
+        return ""
+    end
+    local starters = { [0] = '"TREECKO"', '"TORCHIC"', '"MUDKIP"' }
+    local function flag(offset)
+        return emu:read8(address + offset) ~= 0 and "true" or "false"
+    end
+    local defeated = emu:readRange(address + 8, TRAINER_FLAG_BYTES):gsub(".", function(byte)
+        return string.format("%02x", byte:byte())
+    end)
+    return string.format(',"settings":{"gender":"%s","starter":%s,"split":%d,"levelCaps":%s,'
+        .. '"harderTrainers":%s,"bossUpgrade":%s,"lilycoveRival":%s},"defeated":"%s"',
+        emu:read8(address + 1) == 0 and "BOY" or "GIRL", starters[emu:read8(address + 2)] or "null",
+        emu:read8(address + 3), flag(4), flag(5), flag(6), flag(7), defeated)
+end
 
 local function state()
     local header = emu and emu:readRange(ROM_START, 0x2000):find(MAGIC, 1, true)
@@ -24,8 +48,9 @@ local function state()
     if mapGroup == 0 and mapNum == 0 and emu:read32(saveBlock1) == 0 then
         return '{"game":false}'
     end
-    return string.format('{"game":true,"version":"%d.%d.%d","mapGroup":%d,"mapNum":%d}',
-        emu:read8(header + 8), emu:read8(header + 9), emu:read8(header + 10), mapGroup, mapNum)
+    return string.format('{"game":true,"version":"%d.%d.%d","mapGroup":%d,"mapNum":%d,"x":%d,"y":%d%s}',
+        emu:read8(header + 8), emu:read8(header + 9), emu:read8(header + 10), mapGroup, mapNum,
+        emu:read16(saveBlock1), emu:read16(saveBlock1 + 2), progress(header))
 end
 
 local function respond(client)

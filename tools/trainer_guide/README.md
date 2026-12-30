@@ -53,13 +53,18 @@ The page can select the player's current location automatically:
 
 1. Download `trainer_guide.lua` from the page.
 2. In mGBA 0.10 or newer, load the game and then the script under
-   **Tools > Scripting > File > Load script**.
+   **Tools > Scripting > File > Load script**. mGBA 0.11 can also load it automatically for every game
+   under **File > Edit autorun scripts** in the scripting window.
 3. Tick **Follow mGBA** on the page. The browser may ask for permission to connect to this device.
 
-The script listens on `127.0.0.1:8765` and reports only the game version and the current map.
-It finds the save data through `src/trainer_guide_header.c`, so ROMs built without that file are not
-supported. mGBA must keep running while the browser has focus, so turn off any option that pauses
-it when inactive.
+While following, trainers on the player's current map are listed closest first and **Hide defeated**
+removes beaten trainers. **Use game settings** takes the location and the current run settings from the game.
+
+The script listens on `127.0.0.1:8765` and reports only the game version, the player's position, the
+settings which affect trainers and which trainers are defeated. It finds them through
+`src/trainer_guide_header.c`, so ROMs built without that file are not supported, and ROMs up to 1.1.5
+only report the position. mGBA must keep running while the browser has focus, so turn off any option
+that pauses it when inactive.
 
 ## Publish the page
 

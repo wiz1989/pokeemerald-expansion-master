@@ -15,9 +15,19 @@ const searchInput = document.getElementById("search");
 const trainerList = document.getElementById("trainers");
 const followBox = document.getElementById("follow");
 const liveStatus = document.getElementById("liveStatus");
+const useGameBox = document.getElementById("useGame");
+const hideDefeatedBox = document.getElementById("hideDefeated");
+const runControls = document.getElementById("runControls");
+
+// Describe the playthrough, so they are remembered or read from the game.
+const runInputs = [genderSelect, starterSelect, capSelect, levelCapsBox, harderTrainersBox, bossUpgradeBox,
+                   lilycoveRivalBox];
 
 // Served by trainer_guide.lua inside mGBA.
 const LIVE_URL = "http://127.0.0.1:8765/";
+
+// The last answer from a running game while following it
+let live = null;
 
 function element(tag, className, text) {
     const node = document.createElement(tag);
@@ -183,6 +193,7 @@ function trainerSection(trainer, location, levelCaps, battles = [trainer], selec
     const section = element("section", "trainer");
     const header = element("div", "trainer-header");
     const places = selectedPlaces || trainer.places.filter(p => p.location === location);
+    section.places = places;
     header.append(image(trainer.pic, "portrait", ""));
     for (const place of places) {
         if (place.sprite) header.append(image(place.sprite, "overworld", "Overworld sprite"));
@@ -206,8 +217,11 @@ function trainerSection(trainer, location, levelCaps, battles = [trainer], selec
             const button = element("button", "", String(battle.gabbyBattle));
             button.type = "button";
             button.setAttribute("aria-pressed", battle === trainer);
-            button.addEventListener("click", () =>
-                section.replaceWith(trainerSection(battle, location, levelCaps, battles)));
+            button.addEventListener("click", () => {
+                const replacement = trainerSection(battle, location, levelCaps, battles, selectedPlaces);
+                replacement.order = section.order;
+                section.replaceWith(replacement);
+            });
             choices.append(button);
         }
         section.append(choices);
@@ -237,9 +251,11 @@ function trainerSection(trainer, location, levelCaps, battles = [trainer], selec
 function linkedBattleSection(link, trainers, partner, levelCaps) {
     const section = element("section", "trainer");
     const header = element("div", "trainer-header");
+    section.places = [];
     for (const [index, trainer] of trainers.entries()) {
         header.append(image(trainer.pic, "portrait", ""));
         const place = trainer.places.find(p => p.script === link.scripts[index] && p.map === link.map);
+        section.places.push(place);
         if (place.sprite) header.append(image(place.sprite, "overworld", "Overworld sprite"));
     }
     const info = element("div");
@@ -359,13 +375,76 @@ function matchesFilters(trainer) {
     return `${trainer.class} ${trainer.name}`.toLowerCase().includes(search);
 }
 
+// One hex byte per eight trainers, lowest bit first
+function isDefeated(trainer) {
+    if (!hideDefeatedBox.checked || !live?.defeated) return false;
+    const byte = parseInt(live.defeated.substr((trainer.number >> 3) * 2, 2), 16);
+    return (byte & (1 << (trainer.number & 7))) !== 0;
+}
+
+// Locks what the game decides. ROMs which do not report settings leave the controls usable.
+function updateControls() {
+    const unsupported = live !== null && !live.settings;
+    const locked = followBox.checked && useGameBox.checked && !unsupported;
+    useGameBox.disabled = !followBox.checked;
+    hideDefeatedBox.disabled = !followBox.checked || unsupported;
+    runControls.disabled = locked;
+    locationSelect.disabled = locked;
+    return locked;
+}
+
+function applyGameSettings(data) {
+    if (!updateControls()) {
+        restoreRunSettings();
+        return;
+    }
+    if (!live) return;
+    const settings = live.settings;
+    genderSelect.value = settings.gender;
+    starterSelect.value = settings.starter || "";
+    capSelect.value = String(settings.split);
+    for (const box of [levelCapsBox, harderTrainersBox, bossUpgradeBox, lilycoveRivalBox]) {
+        box.checked = settings[box.id];
+    }
+    const section = data.maps[`${live.mapGroup}.${live.mapNum}`];
+    locationSelect.value = data.locations.some(location => location.id === section) ? section : "";
+}
+
+// Brings back the choices made by hand.
+function restoreRunSettings() {
+    for (const input of runInputs) {
+        const saved = localStorage.getItem(input.id);
+        if (input.type === "checkbox") {
+            input.checked = saved === null ? input.defaultChecked : saved === "true";
+        } else {
+            input.value = saved || "";
+        }
+    }
+}
+
+// Puts the trainers closest to the player first. Moving the sections keeps what the user selected in them.
+function sortByDistance(data) {
+    const map = live && data.mapNames[`${live.mapGroup}.${live.mapNum}`];
+    const distance = section => {
+        if (!section.places) return -1; // Messages stay on top.
+        return Math.min(...section.places.map(place => place.map === map && place.x !== null
+            ? Math.abs(place.x - live.x) + Math.abs(place.y - live.y) : Infinity));
+    };
+    const current = [...trainerList.children];
+    const sorted = [...current].sort((a, b) => distance(a) - distance(b) || a.order - b.order);
+    if (sorted.some((section, i) => section !== current[i])) trainerList.append(...sorted);
+}
+
 function render(data) {
+    const locked = updateControls();
     capSelect.disabled = !levelCapsBox.checked;
     lilycoveRivalBox.disabled = !harderTrainersBox.checked;
 
     const location = locationSelect.value;
     if (!location) {
-        trainerList.replaceChildren(element("p", "hint", "Choose a location to see its trainers."));
+        const hint = !locked ? "Choose a location to see its trainers."
+            : live ? "No trainers in your current area." : "Waiting for your game…";
+        trainerList.replaceChildren(element("p", "hint", hint));
         return;
     }
 
@@ -375,7 +454,7 @@ function render(data) {
     const visited = new Set();
     const trainers = data.trainers.filter(t => !t.partner && t.places.some(p => p.location === location));
     const visible = trainers.filter(t => !t.rival || isPlayersRival(t.rival));
-    const gabbyBattles = visible.filter(t => t.gabbyBattle && matchesFilters(t))
+    const gabbyBattles = visible.filter(t => t.gabbyBattle && matchesFilters(t) && !isDefeated(t))
         .sort((a, b) => a.gabbyBattle - b.gabbyBattle);
     const sections = [];
     for (const trainer of visible) {
@@ -390,27 +469,61 @@ function render(data) {
             const matchesName = [...pair, ...(partner ? [partner] : [])]
                 .some(t => `${t.class} ${t.name}`.toLowerCase().includes(search));
             const matchesBattle = battleSelect.value !== "single" || link.optional;
-            if (matchesName && matchesBattle) sections.push(linkedBattleSection(link, pair, partner, data.levelCaps));
+            if (matchesName && matchesBattle && !pair.every(isDefeated)) {
+                sections.push(linkedBattleSection(link, pair, partner, data.levelCaps));
+            }
         }
         const unlinked = places.filter(place => !byScript.has(place.script));
-        if (unlinked.length && matchesFilters(trainer) && (!trainer.gabbyBattle || trainer === gabbyBattles[0])) {
+        if (unlinked.length && matchesFilters(trainer) && !isDefeated(trainer)
+                && (!trainer.gabbyBattle || trainer === gabbyBattles[0])) {
             sections.push(trainerSection(trainer, location, data.levelCaps,
                 trainer.gabbyBattle ? gabbyBattles : [trainer], unlinked));
         }
     }
-    if (trainers.some(t => t.rival && matchesFilters(t)) && !(genderSelect.value && starterSelect.value)) {
+    if (trainers.some(t => t.rival && matchesFilters(t) && !isDefeated(t))
+            && !(genderSelect.value && starterSelect.value)) {
         sections.unshift(element("p", "warning",
             "You can meet your rival here. Choose your character and starter to see the team."));
     }
     if (!sections.length) sections.push(element("p", "hint", "No trainers here match these filters."));
+    sections.forEach((section, order) => section.order = order);
     trainerList.replaceChildren(...sections);
+    sortByDistance(data);
 }
 
 // Selects the player's location whenever it changes, so a manual choice stays until the player moves on.
+// With "Use game settings" the location and the run settings always match the game.
 function followGame(data) {
     let lastSection = null;
+    let lastProgress = null;
     let timer;
     let session = 0;
+
+    function show(game) {
+        const section = data.maps[`${game.mapGroup}.${game.mapNum}`];
+        const known = data.locations.some(location => location.id === section);
+        // Only redraw for changes which affect the list, so selections in it are kept.
+        const progress = JSON.stringify([useGameBox.checked && game.settings,
+                                         hideDefeatedBox.checked && game.defeated]);
+        live = game;
+        updateControls();
+        if (section !== lastSection || progress !== lastProgress) {
+            if (section !== lastSection) locationSelect.value = known ? section : "";
+            lastSection = section;
+            lastProgress = progress;
+            applyGameSettings(data);
+            render(data);
+        } else {
+            sortByDistance(data);
+        }
+
+        let status = known ? "Connected." : "Connected. No trainers in your current area.";
+        if (!game.settings) status += " Game settings and defeated trainers need a newer ROM.";
+        if (game.version !== data.gameVersion) {
+            status += ` Your game is version ${game.version}, this guide is for ${data.gameVersion}.`;
+        }
+        return status;
+    }
 
     async function poll(current) {
         let status;
@@ -418,22 +531,12 @@ function followGame(data) {
             const response = await fetch(LIVE_URL, { cache: "no-store", signal: AbortSignal.timeout(3000) });
             const game = await response.json();
             if (current !== session) return;
-            if (!game.game) {
+            if (game.game) {
+                status = show(game);
+            } else {
                 status = game.reason === "unsupported"
                     ? "This ROM does not support live mode. Use a newer release."
                     : "Connected, waiting for your save to load.";
-            } else {
-                const section = data.maps[`${game.mapGroup}.${game.mapNum}`];
-                const known = data.locations.some(location => location.id === section);
-                status = known ? "Connected." : "Connected. No trainers in your current area.";
-                if (game.version !== data.gameVersion) {
-                    status += ` Your game is version ${game.version}, this guide is for ${data.gameVersion}.`;
-                }
-                if (section !== lastSection) {
-                    lastSection = section;
-                    locationSelect.value = known ? section : "";
-                    render(data);
-                }
             }
         } catch {
             if (current !== session) return;
@@ -448,15 +551,23 @@ function followGame(data) {
         session++;
         clearTimeout(timer);
         lastSection = null;
+        live = null;
+        if (!followBox.checked) restoreRunSettings();
         liveStatus.textContent = followBox.checked ? "Connecting…" : "";
+        render(data);
         if (followBox.checked) poll(session);
     }
 
-    followBox.checked = localStorage.getItem(followBox.id) === "true";
-    followBox.addEventListener("change", () => {
-        localStorage.setItem(followBox.id, followBox.checked);
-        toggle();
+    for (const box of [followBox, useGameBox, hideDefeatedBox]) {
+        box.checked = localStorage.getItem(box.id) === "true";
+        box.addEventListener("change", () => localStorage.setItem(box.id, box.checked));
+    }
+    followBox.addEventListener("change", toggle);
+    useGameBox.addEventListener("change", () => {
+        applyGameSettings(data);
+        render(data);
     });
+    hideDefeatedBox.addEventListener("change", () => render(data));
     toggle();
 }
 
@@ -480,22 +591,18 @@ async function start() {
     data.levelCaps.forEach((cap, index) =>
         capSelect.add(new Option(capLabel(cap, index, data.levelCaps.length), index)));
 
-    // These describe the playthrough, so remember them.
-    for (const input of [genderSelect, starterSelect, capSelect, levelCapsBox, harderTrainersBox, bossUpgradeBox,
-                         lilycoveRivalBox]) {
+    for (const input of runInputs) {
         const property = input.type === "checkbox" ? "checked" : "value";
-        const saved = localStorage.getItem(input.id);
-        if (saved !== null) input[property] = property === "checked" ? saved === "true" : saved;
         input.addEventListener("change", () => {
             localStorage.setItem(input.id, input[property]);
             render(data);
         });
     }
+    restoreRunSettings();
     for (const input of [locationSelect, battleSelect]) {
         input.addEventListener("change", () => render(data));
     }
     searchInput.addEventListener("input", () => render(data));
-    render(data);
     followGame(data);
 }
 

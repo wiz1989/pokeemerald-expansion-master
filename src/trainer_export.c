@@ -24,6 +24,7 @@
 #include "random.h"
 #include "sprite.h"
 #include "trainer_export.h"
+#include "trainer_guide.h"
 #include "constants/characters.h"
 #include "constants/battle_partner.h"
 #include "constants/battle_rules.h"
@@ -56,20 +57,6 @@ static EWRAM_DATA u8 sPrintedMonPics[NUM_SPECIES * 4 / 8 + 1] = {0};
 static EWRAM_DATA u8 sGenderMasks[PARTY_SIZE] = {0};
 
 // Same order as the level cap list in caps.c
-static const u16 sLevelCapFlags[] =
-{
-    FLAG_APPROACHED_FIRST_RIVAL,
-    FLAG_BADGE01_GET,
-    FLAG_BADGE02_GET,
-    FLAG_BADGE03_GET,
-    FLAG_BADGE04_GET,
-    FLAG_BADGE05_GET,
-    FLAG_BADGE06_GET,
-    FLAG_BADGE07_GET,
-    FLAG_BADGE08_GET,
-    FLAG_IS_CHAMPION,
-};
-
 // Names are printed as hex so that the export script can decode every character with charmap.txt.
 static const char *Hex(const u8 *name)
 {
@@ -260,12 +247,12 @@ static void SetLevelCapFlags(u32 count)
 {
     u32 i;
 
-    for (i = 0; i < ARRAY_COUNT(sLevelCapFlags); i++)
+    for (i = 0; i < TRAINER_GUIDE_SPLITS; i++)
     {
         if (i < count)
-            FlagSet(sLevelCapFlags[i]);
+            FlagSet(gTrainerGuideLevelCapFlags[i]);
         else
-            FlagClear(sLevelCapFlags[i]);
+            FlagClear(gTrainerGuideLevelCapFlags[i]);
     }
 }
 
@@ -540,7 +527,7 @@ void TrainerExport_Run(void)
         else
             FlagClear(FLAG_MET_RIVAL_LILYCOVE);
         // Without level caps the player's progress does not change the levels.
-        lastSplit = gSaveBlock2Ptr->levelCaps ? ARRAY_COUNT(sLevelCapFlags) : 0;
+        lastSplit = gSaveBlock2Ptr->levelCaps ? TRAINER_GUIDE_SPLITS : 0;
         for (split = 0; split <= lastSplit; split++)
             ExportScenario(split);
     }

@@ -33,6 +33,10 @@ select, input[type="search"] {
     width: 100%;
 }
 
+.controls label:has(:disabled) {
+    opacity: 0.5;
+}
+
 .trainer {
     margin-top: 2rem;
     border-top: 2px solid var(--border);

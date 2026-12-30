@@ -72,6 +72,7 @@
 #include "constants/abilities.h"
 #include "constants/event_object_movement.h"
 #include "constants/event_objects.h"
+#include "trainer_guide.h"
 #include "constants/layouts.h"
 #include "constants/region_map_sections.h"
 #include "constants/songs.h"
@@ -1545,7 +1546,10 @@ static void DoCB1_Overworld(u16 newKeys, u16 heldKeys)
 void CB1_Overworld(void)
 {
     if (gMain.callback2 == CB2_Overworld)
+    {
         DoCB1_Overworld(gMain.newKeys, gMain.heldKeys);
+        TrainerGuide_Update();
+    }
 }
 
 #define TINT_NIGHT Q_8_8(0.456) | Q_8_8(0.456) << 8 | Q_8_8(0.615) << 16

@@ -42,12 +42,18 @@ def section_names():
     return names
 
 
-def map_sections():
-    """Location of every map, keyed by "group.number" as the running game counts them."""
+def map_names():
+    """Name of every map, keyed by "group.number" as the running game counts them."""
     groups = json.loads(read("data/maps/map_groups.json"))
-    return {f"{group}.{number}": json.loads(read(f"data/maps/{name}/map.json"))["region_map_section"]
+    return {f"{group}.{number}": name
             for group, key in enumerate(groups["group_order"])
             for number, name in enumerate(groups[key])}
+
+
+def map_sections():
+    """Location of every map, keyed like map_names()."""
+    return {key: json.loads(read(f"data/maps/{name}/map.json"))["region_map_section"]
+            for key, name in map_names().items()}
 
 
 def map_objects(map_names):
@@ -660,6 +666,8 @@ def main():
             if (first["boss"], first["winstrate"]) != (second["boss"], second["winstrate"]):
                 raise ValueError(f"Trainer order can change the teams for {link['scripts']}")
     for trainer in trainers.values():
+        # The index of the trainer's "defeated" flag
+        trainer["number"] = numbers[trainer["id"]]
         for place in trainer["places"]:
             number = place.pop("graphics")
             place["sprite"] = None if number is None else f"data/images/overworld{number}.png"
@@ -677,6 +685,7 @@ def main():
         "levelCaps": level_caps,
         "locations": [{"id": section, "name": names[section]} for section in sections],
         "maps": map_sections(),
+        "mapNames": map_names(),
         "trainers": list(trainers.values()),
         "linkedBattles": links,
     }
