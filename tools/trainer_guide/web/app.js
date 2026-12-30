@@ -384,12 +384,13 @@ function isDefeated(trainer) {
     return (byte & (1 << (trainer.number & 7))) !== 0;
 }
 
-// Locks what the game decides. ROMs which do not report settings leave the controls usable.
+// Locks what the game decides once the game has reported it. Until then, and with ROMs which do not
+// report settings, the controls stay usable.
 function updateControls() {
-    const unsupported = live !== null && !live.settings;
-    const locked = followBox.checked && useGameBox.checked && !unsupported;
-    useGameBox.disabled = !followBox.checked;
-    hideDefeatedBox.disabled = !followBox.checked || unsupported;
+    const available = followBox.checked && Boolean(live?.settings);
+    const locked = available && useGameBox.checked;
+    useGameBox.disabled = !available;
+    hideDefeatedBox.disabled = !available;
     runControls.disabled = locked;
     locationSelect.disabled = locked;
     return locked;
@@ -400,7 +401,6 @@ function applyGameSettings(data) {
         restoreRunSettings();
         return;
     }
-    if (!live) return;
     const settings = live.settings;
     genderSelect.value = settings.gender;
     starterSelect.value = settings.starter || "";
@@ -444,8 +444,7 @@ function render(data) {
 
     const location = locationSelect.value;
     if (!location) {
-        const hint = !locked ? "Choose a location to see its trainers."
-            : live ? "No trainers in your current area." : "Waiting for your game…";
+        const hint = locked ? "No trainers in your current area." : "Choose a location to see its trainers.";
         trainerList.replaceChildren(element("p", "hint", hint));
         return;
     }
