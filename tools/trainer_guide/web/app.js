@@ -585,7 +585,7 @@ async function start() {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json();
 
-    document.getElementById("scenario").textContent = `Version ${data.gameVersion}`;
+    document.getElementById("scenario").textContent = `Game version ${data.gameVersion}`;
     for (const location of data.locations.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))) {
         locationSelect.add(new Option(location.name, location.id));
     }
