@@ -671,7 +671,7 @@ def main():
         "trainers": list(trainers.values()),
         "linkedBattles": links,
     }
-    OUTPUT.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    OUTPUT.write_text(json.dumps(data, separators=(",", ":"), ensure_ascii=False) + "\n", encoding="utf-8")
     CACHE.write_text(json.dumps({"fingerprint": fingerprint,
                                  "partyFingerprint": party_fingerprint,
                                  "metadataFingerprint": metadata_fingerprint,

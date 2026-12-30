@@ -365,7 +365,7 @@ check: $(TESTELF)
 	$(ROMTESTHYDRA) $(ROMTEST) $(OBJCOPY) $(HEADLESSELF)
 
 .PHONY: trainer-guide trainer-export fast
-trainer-guide trainer-export: $(ROM)
+trainer-guide trainer-export: $(ROM) check-tools
 	python3 tools/trainer_guide/export.py --rom-test $(ROMTEST) $(if $(filter fast,$(MAKECMDGOALS)),--fast) $(ELF)
 
 fast:

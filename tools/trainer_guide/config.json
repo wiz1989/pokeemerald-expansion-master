@@ -16,7 +16,20 @@
     ],
     "excludeTrainers": [
         "TRAINER_MIU_AND_YUKI",
-        "TRAINER_WALLY_VR_2"
+        "TRAINER_WALLY_VR_2",
+        "TRAINER_BEVERLY",
+        "TRAINER_DENISE",
+        "TRAINER_ALICE",
+        "TRAINER_RICHARD",
+        "TRAINER_SUSIE",
+        "TRAINER_AARON",
+        "TRAINER_MARLEY",
+        "TRAINER_KELVIN",
+        "TRAINER_HUDSON",
+        "TRAINER_BRIDGET",
+        "TRAINER_CRISSY",
+        "TRAINER_OLIVIA",
+        "TRAINER_GRUNT_MAGMA_HIDEOUT_11"
     ],
     "mandatory": [
         "TRAINER_(MAY|BRENDAN)_ROUTE_103_",

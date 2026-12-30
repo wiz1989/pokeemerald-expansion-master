@@ -46,7 +46,24 @@ python3 -m http.server -d tools/trainer_guide/web 8000
 ```
 
 Then open <http://localhost:8000>. Select your current level cap when Level Caps are enabled.
-Publish the contents of `web/` to host it, including the generated data.
+
+## Publish the page
+
+`.github/workflows/trainer_guide.yml` builds the game, runs a full export and deploys the page to
+GitHub Pages. The generated data is not committed. Set this up once in the repository settings:
+
+1. Under **Pages**, set the source to **GitHub Actions**.
+2. Under **Environments > github-pages**, add a deployment tag rule for `guide-v*`.
+
+Then publish the current commit with a new tag:
+
+```sh
+git tag guide-v1
+git push wiz1989 guide-v1
+```
+
+Each deployment replaces the published page, so only the latest version is available.
+
 The Mossdeep Space Center entry shows Steven's team separately from the opposing team.
 His levels are fixed by the game, and Bosses+ selects his harder team.
 

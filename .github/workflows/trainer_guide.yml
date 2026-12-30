@@ -1,0 +1,44 @@
+name: Trainer Guide
+
+on:
+  push:
+    tags:
+      - 'guide-v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install binutils
+        run: |
+          sudo apt update
+          sudo apt install -y binutils-arm-none-eabi gcc-arm-none-eabi libnewlib-arm-none-eabi libpng-dev python3
+
+      - name: Export trainer data
+        run: |
+          make -j$(nproc) -O trainer-export
+          rm tools/trainer_guide/web/data/export-cache.json
+
+      - name: Upload page
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: tools/trainer_guide/web
+
+      - name: Deploy page
+        id: deployment
+        uses: actions/deploy-pages@v4
