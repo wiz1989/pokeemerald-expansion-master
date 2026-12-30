@@ -22,7 +22,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install binutils
         run: |
@@ -35,10 +35,10 @@ jobs:
           rm tools/trainer_guide/web/data/export-cache.json
 
       - name: Upload page
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: tools/trainer_guide/web
 
       - name: Deploy page
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
