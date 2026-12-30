@@ -42,6 +42,14 @@ def section_names():
     return names
 
 
+def map_sections():
+    """Location of every map, keyed by "group.number" as the running game counts them."""
+    groups = json.loads(read("data/maps/map_groups.json"))
+    return {f"{group}.{number}": json.loads(read(f"data/maps/{name}/map.json"))["region_map_section"]
+            for group, key in enumerate(groups["group_order"])
+            for number, name in enumerate(groups[key])}
+
+
 def map_objects(map_names):
     objects = {}
     for map_name in map_names:
@@ -668,6 +676,7 @@ def main():
         "gameVersion": game_version(),
         "levelCaps": level_caps,
         "locations": [{"id": section, "name": names[section]} for section in sections],
+        "maps": map_sections(),
         "trainers": list(trainers.values()),
         "linkedBattles": links,
     }

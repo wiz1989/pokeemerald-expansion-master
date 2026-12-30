@@ -47,6 +47,20 @@ python3 -m http.server -d tools/trainer_guide/web 8000
 
 Then open <http://localhost:8000>. Select your current level cap when Level Caps are enabled.
 
+## Follow the game in mGBA
+
+The page can select the player's current location automatically:
+
+1. Download `trainer_guide.lua` from the page.
+2. In mGBA 0.10 or newer, load the game and then the script under
+   **Tools > Scripting > File > Load script**.
+3. Tick **Follow mGBA** on the page. The browser may ask for permission to connect to this device.
+
+The script listens on `127.0.0.1:8765` and reports only the game version and the current map.
+It finds the save data through `src/trainer_guide_header.c`, so ROMs built without that file are not
+supported. mGBA must keep running while the browser has focus, so turn off any option that pauses
+it when inactive.
+
 ## Publish the page
 
 `.github/workflows/trainer_guide.yml` builds the game, runs a full export and deploys the page to

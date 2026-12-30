@@ -13,6 +13,11 @@ const lilycoveRivalBox = document.getElementById("lilycoveRival");
 const battleSelect = document.getElementById("battle");
 const searchInput = document.getElementById("search");
 const trainerList = document.getElementById("trainers");
+const followBox = document.getElementById("follow");
+const liveStatus = document.getElementById("liveStatus");
+
+// Served by trainer_guide.lua inside mGBA.
+const LIVE_URL = "http://127.0.0.1:8765/";
 
 function element(tag, className, text) {
     const node = document.createElement(tag);
@@ -401,6 +406,60 @@ function render(data) {
     trainerList.replaceChildren(...sections);
 }
 
+// Selects the player's location whenever it changes, so a manual choice stays until the player moves on.
+function followGame(data) {
+    let lastSection = null;
+    let timer;
+    let session = 0;
+
+    async function poll(current) {
+        let status;
+        try {
+            const response = await fetch(LIVE_URL, { cache: "no-store", signal: AbortSignal.timeout(3000) });
+            const game = await response.json();
+            if (current !== session) return;
+            if (!game.game) {
+                status = game.reason === "unsupported"
+                    ? "This ROM does not support live mode. Use a newer release."
+                    : "Connected, waiting for your save to load.";
+            } else {
+                const section = data.maps[`${game.mapGroup}.${game.mapNum}`];
+                const known = data.locations.some(location => location.id === section);
+                status = known ? "Connected." : "Connected. No trainers in your current area.";
+                if (game.version !== data.gameVersion) {
+                    status += ` Your game is version ${game.version}, this guide is for ${data.gameVersion}.`;
+                }
+                if (section !== lastSection) {
+                    lastSection = section;
+                    locationSelect.value = known ? section : "";
+                    render(data);
+                }
+            }
+        } catch {
+            if (current !== session) return;
+            status = "No answer from mGBA. Is the script loaded and the game running?";
+        }
+        // Only write changes, so screen readers are not interrupted every second.
+        if (liveStatus.textContent !== status) liveStatus.textContent = status;
+        timer = setTimeout(poll, 1000, current);
+    }
+
+    function toggle() {
+        session++;
+        clearTimeout(timer);
+        lastSection = null;
+        liveStatus.textContent = followBox.checked ? "Connecting…" : "";
+        if (followBox.checked) poll(session);
+    }
+
+    followBox.checked = localStorage.getItem(followBox.id) === "true";
+    followBox.addEventListener("change", () => {
+        localStorage.setItem(followBox.id, followBox.checked);
+        toggle();
+    });
+    toggle();
+}
+
 // The order matches the level caps in the data.
 function capLabel(cap, index, count) {
     if (index === 0) return `Lv. ${cap} (before the first rival)`;
@@ -437,6 +496,7 @@ async function start() {
     }
     searchInput.addEventListener("input", () => render(data));
     render(data);
+    followGame(data);
 }
 
 start().catch(error => {

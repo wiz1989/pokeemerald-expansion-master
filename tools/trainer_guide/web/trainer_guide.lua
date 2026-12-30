@@ -1,0 +1,77 @@
+-- Trainer Guide live connection for mGBA 0.10 or newer.
+-- Load it with Tools > Scripting > File > Load script, then tick "Follow mGBA" on the guide page.
+-- It only listens on this computer and only reports the game version and the current map.
+
+-- mGBA runs all scripts in one environment, so everything stays local.
+local PORT = 8765
+local MAGIC = "TGUIDE1\0"
+local ROM_START = 0x08000000
+local EWRAM_START, EWRAM_END = 0x02000000, 0x0203FFFF
+local server
+
+local function state()
+    local header = emu and emu:readRange(ROM_START, 0x2000):find(MAGIC, 1, true)
+    if not header then
+        return '{"game":false,"reason":"unsupported"}'
+    end
+    header = ROM_START + header - 1
+    local saveBlock1 = emu:read32(emu:read32(header + 12))
+    if saveBlock1 < EWRAM_START or saveBlock1 > EWRAM_END then
+        return '{"game":false}'
+    end
+    local mapGroup, mapNum = emu:read8(saveBlock1 + 4), emu:read8(saveBlock1 + 5)
+    -- Everything is zero until a save is loaded or a new game starts.
+    if mapGroup == 0 and mapNum == 0 and emu:read32(saveBlock1) == 0 then
+        return '{"game":false}'
+    end
+    return string.format('{"game":true,"version":"%d.%d.%d","mapGroup":%d,"mapNum":%d}',
+        emu:read8(header + 8), emu:read8(header + 9), emu:read8(header + 10), mapGroup, mapNum)
+end
+
+local function respond(client)
+    local body = state()
+    client:send("HTTP/1.1 200 OK\r\n"
+        .. "Content-Type: application/json\r\n"
+        .. "Content-Length: " .. #body .. "\r\n"
+        .. "Cache-Control: no-store\r\n"
+        .. "Access-Control-Allow-Origin: *\r\n"
+        .. "Access-Control-Allow-Private-Network: true\r\n"
+        .. "Connection: close\r\n\r\n"
+        .. body)
+end
+
+local function accept()
+    local client = server:accept()
+    if not client then return end
+    local request = ""
+    client:add("received", function()
+        local data, err = client:receive(4096)
+        if data then
+            request = request .. data
+            if request:find("\r\n\r\n", 1, true) then
+                respond(client)
+                client:close()
+            end
+        elseif err ~= socket.ERRORS.AGAIN then
+            client:close()
+        end
+    end)
+    client:add("error", function() client:close() end)
+end
+
+local err
+server, err = socket.bind("127.0.0.1", PORT)
+if server then
+    local ok
+    ok, err = server:listen(8)
+    if ok then
+        server:add("received", accept)
+        console:log("Trainer Guide: ready on port " .. PORT)
+    else
+        server:close()
+    end
+end
+if err then
+    console:error("Trainer Guide: could not use port " .. PORT .. " (" .. err .. "). "
+        .. "Is the script already loaded, here or in another mGBA window?")
+end
