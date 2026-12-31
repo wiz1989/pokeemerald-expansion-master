@@ -2181,6 +2181,7 @@ u8 CreateNPCTrainerPartyFromTrainer(struct Pokemon *party, const struct Trainer 
 #ifdef TRAINER_EXPORT
             TrainerExport_RecordGenders(i, &partyData[monIndex], species, personalityBeforeNature,
                                         partyData[monIndex].gender == TRAINER_MON_RANDOM_GENDER);
+            TrainerExport_RecordAbilities(i, &partyData[monIndex], species, FALSE);
 #endif
             CreateMon(&party[i], species, level, 0, TRUE, personalityValue, otIdType, fixedOtId);
             SetMonData(&party[i], MON_DATA_HELD_ITEM, &partyData[monIndex].heldItem);

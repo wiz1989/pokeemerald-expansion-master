@@ -422,7 +422,7 @@ def parse_records(records):
         elif kind == "mon":
             species = text(record["species"])
             mon = {"species": species, "level": record["level"], "pic": f"data/images/mon{record['pic']}.png",
-                   "moves": []}
+                   "moves": [], "abilities": []}
             if record["speciesId"] in regions:
                 mon["showdownSpecies"] = species + regions[record["speciesId"]]
             team["party"].setdefault(record["slot"], []).append(mon)
@@ -432,9 +432,12 @@ def parse_records(records):
             mon["genderMask"] = record["mask"]
         elif kind == "trait":
             random_nature = record.pop("randomNature")
+            mon["abilityFixed"] = bool(record.pop("abilityFixed"))
             mon.update({key: text(value) for key, value in record.items()})
             if random_nature:
                 mon["nature"] = None
+        elif kind == "abilityOption":
+            mon["abilities"].append(text(record["name"]))
         elif kind == "move":
             mon["moves"].append(text(record["name"]))
         elif kind == "stats":

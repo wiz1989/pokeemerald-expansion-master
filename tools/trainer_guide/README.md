@@ -3,6 +3,9 @@
 A static web page that lists trainer teams by location, with locations ordered alphabetically.
 Omitted trainer Pokémon natures are shown as "Random"; explicitly specified natures are shown by name.
 Showdown imports use a neutral nature when the nature is omitted.
+Abilities explicitly specified in trainer parties are shown and included in Showdown exports.
+Otherwise the guide shows possible abilities and omits the ability from the export; the destination
+tool may require the player to choose one.
 
 ## Update the data
 

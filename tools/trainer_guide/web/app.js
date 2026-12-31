@@ -67,9 +67,9 @@ function showdownExport(team) {
         if (mon.genders.length === 1) species += ` (${mon.genders[0]})`;
         const lines = [
             mon.item ? `${species} @ ${mon.item}` : species,
-            `Ability: ${mon.ability}`,
-            `Level: ${mon.level}`,
         ];
+        if (mon.abilityFixed) lines.push(`Ability: ${mon.ability}`);
+        lines.push(`Level: ${mon.level}`);
         if (mon.evs.some(value => value > 0)) lines.push(`EVs: ${stats(mon.evs)}`);
         // Without a nature line Showdown uses a neutral nature.
         if (mon.nature) lines.push(`${mon.nature} Nature`);
@@ -80,7 +80,9 @@ function showdownExport(team) {
 
 function monDetails(mon) {
     const details = element("dl");
-    const rows = [["Ability", mon.ability], ["Nature", mon.nature || "Random"], ["Gender", genderText(mon)],
+    const rows = [[mon.abilityFixed ? "Ability" : "Possible abilities",
+                   mon.abilityFixed ? mon.ability : mon.abilities.join(" / ")],
+                  ["Nature", mon.nature || "Random"], ["Gender", genderText(mon)],
                   ["Item", mon.item || "None"], ["IVs", stats(mon.ivs)]];
     if (mon.evs.some(value => value > 0)) rows.push(["EVs", stats(mon.evs)]);
     for (const [name, value] of rows) details.append(element("dt", "", name), element("dd", "", value));
@@ -104,7 +106,9 @@ function monCard(variants, team, slot) {
             const sameSpecies = variants.every(variant => variant.species === variants[0].species);
             const choices = element("p", "variants", sameSpecies ? "Variant: " : "Random: ");
             for (const [index, variant] of variants.entries()) {
-                const label = sameSpecies ? `${index + 1}: ${variant.ability}` : variant.species;
+                const label = sameSpecies
+                    ? (variant.abilityFixed ? `${index + 1}: ${variant.ability}` : `Variant ${index + 1}`)
+                    : variant.species;
                 const button = element("button", "", label);
                 button.type = "button";
                 button.setAttribute("aria-pressed", variant === mon);

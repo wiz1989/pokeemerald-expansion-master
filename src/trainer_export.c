@@ -25,6 +25,7 @@
 #include "sprite.h"
 #include "trainer_export.h"
 #include "trainer_guide.h"
+#include "constants/abilities.h"
 #include "constants/characters.h"
 #include "constants/battle_partner.h"
 #include "constants/battle_rules.h"
@@ -56,6 +57,9 @@ const volatile u8 gTrainerExportSkipImages = FALSE;
 static EWRAM_DATA u8 sPrintedMonPics[NUM_SPECIES * 4 / 8 + 1] = {0};
 static EWRAM_DATA u8 sGenderMasks[PARTY_SIZE] = {0};
 static EWRAM_DATA u8 sPartyNatures[PARTY_SIZE] = {0};
+static EWRAM_DATA u16 sPartyAbilities[PARTY_SIZE][3] = {0};
+static EWRAM_DATA u8 sPartyAbilityCounts[PARTY_SIZE] = {0};
+static EWRAM_DATA bool8 sPartyAbilityFixed[PARTY_SIZE] = {0};
 
 // Same order as the level cap list in caps.c
 // Names are printed as hex so that the export script can decode every character with charmap.txt.
@@ -198,6 +202,41 @@ void TrainerExport_RecordGenders(u32 slot, const struct TrainerMon *entry, u16 s
     sGenderMasks[slot] = mask;
 }
 
+void TrainerExport_RecordAbilities(u32 slot, const struct TrainerMon *entry, u16 species, bool32 partner)
+{
+    const struct SpeciesInfo *original = &gSpeciesInfo[entry->species];
+    u32 i, j, count = 0;
+    bool32 fixed = entry->ability != ABILITY_NONE;
+
+    if (partner && fixed)
+    {
+        for (i = 0; i < ARRAY_COUNT(original->abilities); i++)
+            if (original->abilities[i] == entry->ability)
+                break;
+        if (i == ARRAY_COUNT(original->abilities))
+            fixed = FALSE;
+    }
+
+    sPartyAbilityFixed[slot] = fixed;
+    if (!fixed)
+    {
+        u32 limit = partner ? NUM_NORMAL_ABILITY_SLOTS : (B_TRAINER_MON_RANDOM_ABILITY ? 3 : 1);
+        // Opponents choose a slot using the original species, then resolve it on the evolved species.
+        for (i = 0; i < limit; i++)
+        {
+            u16 ability;
+            if (i != 0 && original->abilities[i] == ABILITY_NONE)
+                continue;
+            ability = GetAbilityBySpecies(species, i);
+            for (j = 0; j < count && sPartyAbilities[slot][j] != ability; j++)
+                ;
+            if (j == count)
+                sPartyAbilities[slot][count++] = ability;
+        }
+    }
+    sPartyAbilityCounts[slot] = count;
+}
+
 static void PrintMon(u32 slot, u32 partySlot, struct Pokemon *mon)
 {
     u32 i;
@@ -211,11 +250,16 @@ static void PrintMon(u32 slot, u32 partySlot, struct Pokemon *mon)
                  GetMonData(mon, MON_DATA_LEVEL),
                  pic);
     EXPORT_PRINT("TG {\"type\":\"gender\",\"gender\":%d,\"mask\":%d}", GetMonGender(mon), sGenderMasks[partySlot]);
-    EXPORT_PRINT("TG {\"type\":\"trait\",\"ability\":\"%s\",\"nature\":\"%s\",\"randomNature\":%d,\"item\":\"%s\"}",
-                 Hex(gAbilitiesInfo[GetMonAbility(mon)].name),
+    EXPORT_PRINT("TG {\"type\":\"trait\",\"ability\":\"%s\",\"abilityFixed\":%d,\"nature\":\"%s\",\"randomNature\":%d,\"item\":\"%s\"}",
+                 sPartyAbilityFixed[partySlot] ? Hex(gAbilitiesInfo[GetMonAbility(mon)].name) : "",
+                 sPartyAbilityFixed[partySlot],
                  Hex(gNaturesInfo[GetNature(mon)].name),
                  sPartyNatures[partySlot] == NATURE_RANDOM,
                  item != ITEM_NONE ? Hex(GetItemName(item)) : "");
+
+    for (i = 0; i < sPartyAbilityCounts[partySlot]; i++)
+        EXPORT_PRINT("TG {\"type\":\"abilityOption\",\"name\":\"%s\"}",
+                     Hex(gAbilitiesInfo[sPartyAbilities[partySlot][i]].name));
 
     for (i = 0; i < MAX_MON_MOVES; i++)
     {
@@ -239,7 +283,12 @@ static u32 VariantHash(struct Pokemon *mon, u32 partySlot)
 {
     u32 i, hash = GetMonData(mon, MON_DATA_SPECIES);
 
-    hash = hash * 31 + GetMonAbility(mon);
+    hash = hash * 31 + sPartyAbilityFixed[partySlot];
+    if (sPartyAbilityFixed[partySlot])
+        hash = hash * 31 + GetMonAbility(mon);
+    else
+        for (i = 0; i < sPartyAbilityCounts[partySlot]; i++)
+            hash = hash * 31 + sPartyAbilities[partySlot][i];
     hash = hash * 31 + GetMonGender(mon);
     hash = hash * 31 + sPartyNatures[partySlot];
     hash = hash * 31 + GetMonData(mon, MON_DATA_HELD_ITEM);

@@ -3013,6 +3013,7 @@ void FillPartnerParty(u16 trainerId)
                 personality = (personality & 0xFFFFFF00) | GeneratePersonalityForGender(MON_FEMALE, partyData[i].species);
 #ifdef TRAINER_EXPORT
             TrainerExport_RecordGenders(i, &partyData[i], partyData[i].species, personality, FALSE);
+            TrainerExport_RecordAbilities(i, &partyData[i], partyData[i].species, TRUE);
 #endif
             if (partyData[i].nature == NATURE_RANDOM)
                 ModifyPersonalityForNature(&personality, Random() % NUM_NATURES);
