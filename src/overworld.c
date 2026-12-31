@@ -1548,7 +1548,8 @@ void CB1_Overworld(void)
     if (gMain.callback2 == CB2_Overworld)
     {
         DoCB1_Overworld(gMain.newKeys, gMain.heldKeys);
-        TrainerGuide_Update();
+        if ((gMain.vblankCounter1 % 30) == 0) // update every 30 frames
+            TrainerGuide_Update();
     }
 }
 
