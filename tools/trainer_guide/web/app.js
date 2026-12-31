@@ -576,8 +576,16 @@ function followGame(data) {
 // The order matches the level caps in the data.
 function capLabel(cap, index, count) {
     if (index === 0) return `Lv. ${cap} (before the first rival)`;
-    if (index === count - 1) return `Lv. ${cap} (Champion)`;
-    return `Lv. ${cap} (${index - 1} ${index === 2 ? "badge" : "badges"})`;
+    if (index === 1) return `Lv. ${cap} (Roxanne split)`;
+    if (index === 2) return `Lv. ${cap} (Brawly split)`;
+    if (index === 3) return `Lv. ${cap} (Wattson split)`;
+    if (index === 4) return `Lv. ${cap} (Flannery split)`;
+    if (index === 5) return `Lv. ${cap} (Norman split)`;
+    if (index === 6) return `Lv. ${cap} (Winona split)`;
+    if (index === 7) return `Lv. ${cap} (Tate&Liza split)`;
+    if (index === 8) return `Lv. ${cap} (Juan split)`;
+    if (index === 9) return `Lv. ${cap} (E4 split)`;
+    if (index === count - 1) return `Lv. ${cap} (Postgame)`;
 }
 
 async function start() {
