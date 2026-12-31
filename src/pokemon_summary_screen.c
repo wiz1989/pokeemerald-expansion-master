@@ -328,6 +328,7 @@ static void WriteToStatsTilemapBuffer(u32 length, u32 block, u32 statsCoordX, u3
 void ExtractMonSkillStatsData(struct Pokemon *mon, struct PokeSummary *sum);
 void ExtractMonSkillIvData(struct Pokemon *mon, struct PokeSummary *sum);
 void ExtractMonSkillEvData(struct Pokemon *mon, struct PokeSummary *sum);
+void ExtractMonSkillBaseStatsData(struct Pokemon *mon, struct PokeSummary *sum);
 static void PrintTextOnWindow(u8 windowId, const u8 *string, u8 x, u8 y, u8 lineSpacing, u8 colorId);
 static void PrintTextOnWindowWithFont(u8 windowId, const u8 *string, u8 x, u8 y, u8 lineSpacing, u8 colorId, u32 fontId);
 static const u8 *GetLetterGrade(u32 stat);
@@ -1641,12 +1642,14 @@ static void ChangeStatLabel(s16 mode)
     u32 statsBlock = 169;
     u32 ivsBlock = 221;
     u32 evsBlock = 218;
+    u32 baseStatsBlock = 234;
 
     u32 statsCoordX = 44;
     u32 statsCoordY = 102;
 
     u32 statsLength = 3;
     u32 ivEvLength = 2;
+    u32 baseStatsLength = 5;
 
     ClearStatLabel(statsLength, statsCoordX, statsCoordY);
 
@@ -1660,6 +1663,9 @@ static void ChangeStatLabel(s16 mode)
         break;
     case SUMMARY_SKILLS_MODE_EVS:
         WriteToStatsTilemapBuffer(ivEvLength, evsBlock, statsCoordX, statsCoordY);
+        break;
+    case SUMMARY_SKILLS_MODE_BASE_STATS:
+        WriteToStatsTilemapBuffer(baseStatsLength, baseStatsBlock, statsCoordX, statsCoordY);
         break;
     }
     CopyBgTilemapBufferToVram(1);
@@ -1791,6 +1797,9 @@ static u8 IncrementSkillsStatsMode(u8 mode)
             return SUMMARY_SKILLS_MODE_EVS;
         }
     case SUMMARY_SKILLS_MODE_EVS:
+        sMonSummaryScreen->skillsPageMode = SUMMARY_SKILLS_MODE_BASE_STATS;
+        return SUMMARY_SKILLS_MODE_BASE_STATS;
+    case SUMMARY_SKILLS_MODE_BASE_STATS:
     default:
         sMonSummaryScreen->skillsPageMode = SUMMARY_SKILLS_MODE_STATS;
         return SUMMARY_SKILLS_MODE_STATS;
@@ -1825,6 +1834,11 @@ static void ShowMonSkillsInfo(u8 taskId, s16 mode)
     else if (mode == SUMMARY_SKILLS_MODE_EVS)
     {
         ExtractMonSkillEvData(mon, sum);
+        BufferLeftColumnIvEvStats();
+    }
+    else if (mode == SUMMARY_SKILLS_MODE_BASE_STATS)
+    {
+        ExtractMonSkillBaseStatsData(mon, sum);
         BufferLeftColumnIvEvStats();
     }
 
@@ -1880,6 +1894,18 @@ void ExtractMonSkillEvData(struct Pokemon *mon, struct PokeSummary *sum)
     sum->spatk = GetMonData(mon, MON_DATA_SPATK_EV);
     sum->spdef = GetMonData(mon, MON_DATA_SPDEF_EV);
     sum->speed = GetMonData(mon, MON_DATA_SPEED_EV);
+}
+
+void ExtractMonSkillBaseStatsData(struct Pokemon *mon, struct PokeSummary *sum)
+{
+    u16 species = GetMonData(mon, MON_DATA_SPECIES);
+
+    sum->currentHP = gSpeciesInfo[species].baseHP;
+    sum->atk = gSpeciesInfo[species].baseAttack;
+    sum->def = gSpeciesInfo[species].baseDefense;
+    sum->spatk = gSpeciesInfo[species].baseSpAttack;
+    sum->spdef = gSpeciesInfo[species].baseSpDefense;
+    sum->speed = gSpeciesInfo[species].baseSpeed;
 }
 
 static void ChangeSummaryPokemon(u8 taskId, s8 delta)
@@ -4698,6 +4724,7 @@ static inline void ShowUtilityPrompt(s16 mode)
     const u8* gText_SkillPageIvs = COMPOUND_STRING("IVs");
     const u8* gText_SkillPageEvs = COMPOUND_STRING("EVs");
     const u8* gText_SkillPageStats = COMPOUND_STRING("STATS");
+    const u8* gText_SkillPageBaseStats = COMPOUND_STRING("BASE ST.");
 
     if (sMonSummaryScreen->currPageIndex == PSS_PAGE_INFO)
     {
@@ -4725,6 +4752,10 @@ static inline void ShowUtilityPrompt(s16 mode)
                     promptText = gText_SkillPageEvs;
             }
             else if (mode == SUMMARY_SKILLS_MODE_EVS)
+            {
+                promptText = gText_SkillPageBaseStats;
+            }
+            else if (mode == SUMMARY_SKILLS_MODE_BASE_STATS)
             {
                 promptText = gText_SkillPageStats;
             }
