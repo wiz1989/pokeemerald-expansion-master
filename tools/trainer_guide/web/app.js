@@ -17,6 +17,7 @@ const followBox = document.getElementById("follow");
 const liveStatus = document.getElementById("liveStatus");
 const useGameBox = document.getElementById("useGame");
 const hideDefeatedBox = document.getElementById("hideDefeated");
+const showActiveRulesBox = document.getElementById("showActiveRules");
 const runControls = document.getElementById("runControls");
 const streamerMode = document.getElementById("streamerMode");
 
@@ -33,6 +34,7 @@ const LIVE_URL = "http://127.0.0.1:8765/";
 
 // The last answer from a running game while following it
 let live = null;
+let ruleNames = null;
 
 function element(tag, className, text) {
     const node = document.createElement(tag);
@@ -211,10 +213,25 @@ function gruntPool(slots, message = "Grunt single battles will always randomize 
     return container;
 }
 
-function rulesHint(team) {
-    if (!team || !team.rules || !team.rules.length) return null;
-    const label = team.rules.length === 1 ? "Battle rule: " : "Possible Battle rules: ";
-    return element("p", "hint", label + team.rules.join(", "));
+function updateRules(section) {
+    if (!section.rulesHint) return;
+    const active = showActiveRulesBox.checked && ruleNames && live?.rulesSupported && Array.isArray(live.activeRules)
+        && section.trainerNumbers.some(number => live.activeTrainers?.includes(number));
+    const rules = active ? live.activeRules.map(id => ruleNames[id] || `Battle Rule ${id}`) : section.possibleRules;
+    const hidden = !active && !rules.length;
+    const className = active ? "active-rules" : "hint";
+    const text = active ? `Active Battle rules: ${rules.join(", ") || "None"}`
+        : (rules.length === 1 ? "Battle rule: " : "Possible Battle rules: ") + rules.join(", ");
+    if (section.rulesHint.hidden !== hidden) section.rulesHint.hidden = hidden;
+    if (section.rulesHint.className !== className) section.rulesHint.className = className;
+    if (section.rulesHint.textContent !== text) section.rulesHint.textContent = text;
+}
+
+function rulesHint(section, rules) {
+    section.possibleRules = rules;
+    section.rulesHint = element("p");
+    updateRules(section);
+    return section.rulesHint;
 }
 
 // Must match scenario_key() in export.py.
@@ -272,13 +289,13 @@ function trainerSection(trainer, location, levelCaps, battles = [trainer], selec
     }
 
     if (levelCapsBox.checked && split === null) {
+        section.append(rulesHint(section, []));
         section.append(element("p", "warning", "Choose your current level cap to see this team."));
         return section;
     }
 
     const selectedTeam = trainer.teams[trainer.scenarios[scenarioKey(split)]];
-    const rules = rulesHint(selectedTeam);
-    if (rules) section.append(rules);
+    section.append(rulesHint(section, selectedTeam.rules || []));
     const { party: slots, randomSpecies } = selectedTeam;
     if (randomSpecies) {
         section.append(gruntPool(slots));
@@ -330,6 +347,7 @@ function linkedBattleSection(link, trainers, partner, levelCaps) {
         buttons.forEach(([button, value]) => button.setAttribute("aria-pressed", value === mode));
         content.replaceChildren();
         if (levelCapsBox.checked && split === null) {
+            content.append(rulesHint(section, []));
             content.append(element("p", "warning", "Choose your current level cap to see these teams."));
             return;
         }
@@ -344,10 +362,7 @@ function linkedBattleSection(link, trainers, partner, levelCaps) {
                 if (!rules.includes(rule)) rules.push(rule);
             }
         }
-        if (rules.length) {
-            const label = rules.length === 1 ? "Battle rule: " : "Possible Battle rules: ";
-            content.append(element("p", "hint", label + rules.join(", ")));
-        }
+        content.append(rulesHint(section, rules));
         const sharedPool = mode === "double" && parties.every(team => team.randomSpecies)
             && JSON.stringify(parties[0].party) === JSON.stringify(parties[1].party);
         if (mode === "double" && !sharedPool && parties.every(team => team.randomSpecies)) {
@@ -442,6 +457,7 @@ function updateControls() {
     const locked = available && useGameBox.checked;
     useGameBox.disabled = !available;
     hideDefeatedBox.disabled = !available;
+    showActiveRulesBox.disabled = !followBox.checked || !live?.rulesSupported || !ruleNames;
     runControls.disabled = locked;
     locationSelect.disabled = locked;
     return locked;
@@ -579,9 +595,16 @@ function followGame(data) {
         } else {
             sortByDistance(data);
         }
+        for (const trainer of trainerList.children) updateRules(trainer);
 
         let status = known ? "Connected." : "Connected. No trainers in your current area.";
         if (!game.settings) status += " Game settings and defeated trainers need a newer ROM.";
+        if (!game.rulesSupported) {
+            status += game.scriptRevision >= 3 && game.romRevision < 3
+                ? " Active rules need a newer ROM."
+                : " Active rules need an updated ROM or Lua script.";
+        }
+        if (!ruleNames) status += " Active rules need updated trainer data.";
         if (game.version !== data.gameVersion) {
             status += ` Your game is version ${game.version}, this guide is for ${data.gameVersion}.`;
         }
@@ -632,7 +655,7 @@ function followGame(data) {
         if (followBox.checked) poll(session);
     }
 
-    for (const box of [followBox, useGameBox, hideDefeatedBox]) {
+    for (const box of [followBox, useGameBox, hideDefeatedBox, showActiveRulesBox]) {
         box.checked = localStorage.getItem(box.id) === "true";
         box.addEventListener("change", () => localStorage.setItem(box.id, box.checked));
     }
@@ -642,6 +665,9 @@ function followGame(data) {
         render(data);
     });
     hideDefeatedBox.addEventListener("change", () => render(data));
+    showActiveRulesBox.addEventListener("change", () => {
+        for (const trainer of trainerList.children) updateRules(trainer);
+    });
     toggle();
 }
 
@@ -664,6 +690,7 @@ async function start() {
     const response = await fetch("data/trainers.json", { cache: "no-cache" });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json();
+    ruleNames = data.ruleNames;
 
     document.getElementById("scenario").textContent = `Game version ${data.gameVersion}`;
     for (const location of data.locations.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))) {

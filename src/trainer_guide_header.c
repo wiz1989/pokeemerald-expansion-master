@@ -1,4 +1,5 @@
 #include "global.h"
+#include "battle_rules.h"
 #include "event_data.h"
 #include "trainer_guide.h"
 #include "constants/opponents.h"
@@ -6,6 +7,7 @@
 #define TRAINER_FLAG_BYTES (MAX_TRAINERS_COUNT / 8)
 
 STATIC_ASSERT(TRAINER_FLAGS_START % 8 == 0 && MAX_TRAINERS_COUNT % 8 == 0, TrainerFlagsAreNotByteAligned);
+STATIC_ASSERT(MAX_CONCURRENT_RULES == 3, TrainerGuideRuleCountChanged);
 
 const u16 gTrainerGuideLevelCapFlags[TRAINER_GUIDE_SPLITS] =
 {
@@ -76,9 +78,11 @@ struct TrainerGuideHeader
     /*0x08*/ u8 versionMajor;
     /*0x09*/ u8 versionMinor;
     /*0x0A*/ u8 versionPatch;
-    /*0x0B*/ u8 revision; // 1 added the state, 2 added active opponents
+    /*0x0B*/ u8 revision; // 1 added the state, 2 active opponents, 3 active rules
     /*0x0C*/ struct SaveBlock1 **saveBlock1;
     /*0x10*/ const struct TrainerGuideState *state;
+    /*0x14*/ const u8 *battleRules;
+    /*0x18*/ const bool8 *battleRulesInitialized;
 };
 
 __attribute__((section(".text.header_rhh"))) USED static const struct TrainerGuideHeader sTrainerGuideHeader =
@@ -87,7 +91,9 @@ __attribute__((section(".text.header_rhh"))) USED static const struct TrainerGui
     .versionMajor = GAME_VERSION_MAJOR,
     .versionMinor = GAME_VERSION_MINOR,
     .versionPatch = GAME_VERSION_PATCH,
-    .revision = 2,
+    .revision = 3,
     .saveBlock1 = &gSaveBlock1Ptr,
     .state = &sTrainerGuideState,
+    .battleRules = gActiveBattleRules,
+    .battleRulesInitialized = &gBattleRulesInitialized,
 };

@@ -24,6 +24,35 @@ IMAGE_DIR = WEB_DATA / "images"
 CACHE = WEB_DATA / "export-cache.json"
 BATCH_SIZE = 24
 EXPORT_WORKERS = 4
+RULE_NAMES = {
+    1: "Banned Type",
+    2: "Banned Move Type",
+    3: "No Healing",
+    4: "No Critical Hits",
+    5: "No Recoil",
+    6: "No STAB",
+    7: "Only STAB",
+    8: "No Super Effective Moves",
+    9: "1 HP",
+    10: "1 PP",
+    11: "Different Gender",
+    12: "No Switching",
+    13: "Perish Count",
+    14: "No Repeating Moves",
+    15: "No Priority",
+    16: "No Held Items",
+    17: "No Abilities",
+    18: "No Status Conditions",
+    19: "No Setup",
+    20: "Trick Room",
+    21: "No Physical Moves",
+    22: "No Special Moves",
+    23: "No Status Moves",
+    24: "Inverse Battle",
+    25: "First Move Only",
+    26: "Truant",
+    27: "No Misses",
+}
 
 
 def read(path):
@@ -393,36 +422,6 @@ def parse_records(records):
     """Turns the flat list of printed records into trainer entries, teams per scenario, level caps and images."""
     charmap = load_charmap()
     regions = showdown_names()
-    rule_names = {
-        1: "Banned Type",
-        2: "Banned Move Type",
-        3: "No Healing",
-        4: "No Critical Hits",
-        5: "No Recoil",
-        6: "No STAB",
-        7: "Only STAB",
-        8: "No Super Effective Moves",
-        9: "1 HP",
-        10: "1 PP",
-        11: "Different Gender",
-        12: "No Switching",
-        13: "Perish Count",
-        14: "No Repeating Moves",
-        15: "No Priority",
-        16: "No Held Items",
-        17: "No Abilities",
-        18: "No Status Conditions",
-        19: "No Setup",
-        20: "Trick Room",
-        21: "No Physical Moves",
-        22: "No Special Moves",
-        23: "No Status Moves",
-        24: "Inverse Battle",
-        25: "First Move Only",
-        26: "Truant",
-        27: "No Misses",
-    }
-
     def text(value):
         return "".join(charmap.get(byte, "?") for byte in bytes.fromhex(value))
 
@@ -446,7 +445,7 @@ def parse_records(records):
         elif kind == "ruleList":
             team["rules"] = []
         elif kind == "rule":
-            team["rules"].append(rule_names.get(record["value"], f"Battle Rule {record['value']}"))
+            team["rules"].append(RULE_NAMES.get(record["value"], f"Battle Rule {record['value']}"))
         elif kind == "image":
             image = images.setdefault(record.pop("key"), {**record, "palette": b"", "pixels": b""})
             image["palette"] = image["pixels"] = b""
@@ -732,6 +731,7 @@ def main():
     data = {
         "gameVersion": game_version(),
         "levelCaps": level_caps,
+        "ruleNames": RULE_NAMES,
         "locations": [{"id": section, "name": names[section]} for section in sections],
         "maps": map_sections(),
         "mapNames": map_names(),

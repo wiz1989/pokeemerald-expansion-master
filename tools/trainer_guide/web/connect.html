@@ -35,8 +35,12 @@
         <li><strong>Use game settings</strong> takes your character, starter, level cap and difficulty options
             from the game. It deactivates manual input of these settings.</li>
         <li><strong>Hide defeated</strong> removes the trainers you have already beaten.</li>
+        <li><strong>Show active rules</strong> highlights the current battle rules on the active trainer
+            instead of their possible rules, including in streamer mode. It does not show the selected
+            type for Banned Type or Banned Move Type.</li>
     </ul>
-    <p>Battle detection needs the latest game and script. Older versions can still follow your location.</p>
+    <p>Battle detection and active rules need a compatible game and the latest script. Older versions can
+        still follow your location.</p>
 
     <h2>If it does not connect</h2>
     <ul>
@@ -49,9 +53,12 @@
             the game while its window is inactive.</li>
         <li><em>Need a newer ROM</em> or <em>does not support live mode</em>: update your game to the
             latest release.</li>
+        <li><em>Active rules need an updated ROM or Lua script</em>: load the current game and script.
+            In the scripting window, the ready message should include <code>script revision 3</code>.</li>
         <li>After replacing the script with a newer one, restart mGBA.</li>
     </ul>
-    <p>The script only accepts connections from your own computer. It reports your game version, position,
-        the settings which affect trainers, which trainers are defeated, and active trainer IDs.</p>
+    <p>The script only accepts connections from your own computer. It reports your game version, ROM and
+        script revisions, position,
+        the settings which affect trainers, which trainers are defeated, active trainer IDs, and active battle rules.</p>
 </body>
 </html>

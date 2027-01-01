@@ -72,13 +72,17 @@ While following, trainers on the player's current map are listed closest first, 
 scripted encounters measured from their trigger tiles. With a compatible ROM and script, the active
 trainer battle appears first. Location, name and battle filters still apply. **Hide defeated** removes
 beaten trainers, except during their active battle. **Use game settings** takes the location and the
-current run settings from the game.
+current run settings from the game. **Show active rules** replaces the possible rules on the active
+trainer's entry with the current rules during battle, highlighted in both layouts and bold in streamer
+mode. Other entries continue to show their possible rules. The specific type selected by a Banned Type
+or Banned Move Type rule is not shown.
 
-The script listens on `127.0.0.1:8765` and reports only the game version, the player's position, the
-settings which affect trainers, which trainers are defeated, and active trainer IDs. It finds them through
+The script listens on `127.0.0.1:8765` and reports only the game version, ROM and script revisions, the player's position, the
+settings which affect trainers, which trainers are defeated, active trainer IDs, and active battle rules. It finds them through
 `src/trainer_guide_header.c`, so ROMs built without that file are not supported. Header revision 0 only
 reports position; revision 1 also reports settings and defeated trainers. Active-battle detection requires
-header revision 2 and the updated script. Older ROMs and scripts still support proximity sorting. mGBA must
+header revision 2 and the updated script; active rules require revision 3 and the updated script.
+Older ROMs and scripts still support proximity sorting. mGBA must
 keep running while the browser has focus, so turn off any option that pauses it when inactive.
 
 ## Publish the page
