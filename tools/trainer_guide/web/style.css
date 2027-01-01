@@ -202,8 +202,19 @@ a.button:hover {
 }
 
 .streamer-mode {
+    display: flex;
+    flex-direction: column;
     max-width: none;
     font-size: 1.15rem;
+}
+
+.streamer-mode > header {
+    order: 1;
+    margin-top: 1rem;
+}
+
+.streamer-mode #trainers > .trainer {
+    margin-top: 0;
 }
 
 .streamer-mode header > :not(.streamer-toggle),
@@ -211,6 +222,7 @@ a.button:hover {
 .streamer-mode .variants,
 .streamer-mode .export,
 .streamer-mode .standard-ability-label,
+.streamer-mode .mon-gender,
 .streamer-mode .mon-ivs {
     display: none;
 }
@@ -257,6 +269,7 @@ a.button:hover {
     grid-column: 1;
     grid-row: 3;
     margin: 0;
+    opacity: 1;
 }
 
 .streamer-mode .trainer-info > p:not(.map) {
@@ -275,11 +288,11 @@ a.button:hover {
 }
 
 .streamer-mode .trainer-pictures .portrait {
-    width: 64px;
+    width: 72px;
 }
 
 .streamer-mode .trainer-pictures .overworld {
-    zoom: 1.5;
+    zoom: 1.75;
 }
 
 .streamer-mode .party {
@@ -291,7 +304,7 @@ a.button:hover {
 }
 
 .streamer-mode .sprite {
-    width: min(72px, 40%);
+    width: min(88px, 40%);
 }
 
 .streamer-mode .species-types {
@@ -313,6 +326,15 @@ a.button:hover {
 .streamer-mode .moves {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     font-size: 1.25rem;
+}
+
+.streamer-mode .mon-ability,
+.streamer-mode .moves li {
+    font-weight: 600;
+}
+
+.streamer-mode .moves li {
+    background: color-mix(in srgb, var(--type-color, currentColor) 15%, Canvas);
 }
 
 .streamer-mode .badge,

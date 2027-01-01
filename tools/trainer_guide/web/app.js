@@ -91,14 +91,15 @@ function monDetails(mon) {
                   ["Item", mon.item || "None"], ["IVs", stats(mon.ivs)]];
     if (mon.evs.some(value => value > 0)) rows.push(["EVs", stats(mon.evs)]);
     for (const [name, value] of rows) {
-        const className = name === "IVs" ? "mon-ivs" : "";
+        const className = name === "IVs" ? "mon-ivs" : name === "Gender" ? "mon-gender" : "";
         if (name === "Possible abilities") {
             details.append(element("dt", "standard-ability-label", name),
                            element("dt", "streamer-only", "Abilities"));
         } else {
             details.append(element("dt", className, name));
         }
-        details.append(element("dd", className, value));
+        const valueClass = name === "Ability" || name === "Possible abilities" ? "mon-ability" : className;
+        details.append(element("dd", valueClass, value));
     }
 
     const moves = element("ul", "moves");

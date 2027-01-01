@@ -54,7 +54,7 @@ python3 -m http.server -d tools/trainer_guide/web 8000
 
 Then open <http://localhost:8000>. Select your current level cap when Level Caps are enabled.
 **Streamer mode** hides the controls and shows only the first matching trainer entry in a narrow,
-larger-text layout; linked battles keep both trainers. The toggle returns to the normal view.
+larger-text layout; linked battles keep both trainers. The toggle below the trainer returns to the normal view.
 Set filters and variant choices before switching modes.
 
 ## Follow the game in mGBA
