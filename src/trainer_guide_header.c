@@ -8,6 +8,8 @@
 
 STATIC_ASSERT(TRAINER_FLAGS_START % 8 == 0 && MAX_TRAINERS_COUNT % 8 == 0, TrainerFlagsAreNotByteAligned);
 STATIC_ASSERT(MAX_CONCURRENT_RULES == 3, TrainerGuideRuleCountChanged);
+STATIC_ASSERT(sizeof(struct SaveBlock1) <= 0xFFFF && sizeof(struct SaveBlock2) <= 0xFFFF
+              && sizeof(struct SaveBlock3) <= 0xFFFF, TrainerGuideSaveOffsetsTooLarge);
 
 const u16 gTrainerGuideLevelCapFlags[TRAINER_GUIDE_SPLITS] =
 {
@@ -78,11 +80,23 @@ struct TrainerGuideHeader
     /*0x08*/ u8 versionMajor;
     /*0x09*/ u8 versionMinor;
     /*0x0A*/ u8 versionPatch;
-    /*0x0B*/ u8 revision; // 1 added the state, 2 active opponents, 3 active rules
+    /*0x0B*/ u8 revision; // 1 state, 2 active opponents, 3 active rules, 4 banned types
     /*0x0C*/ struct SaveBlock1 **saveBlock1;
     /*0x10*/ const struct TrainerGuideState *state;
     /*0x14*/ const u8 *battleRules;
     /*0x18*/ const bool8 *battleRulesInitialized;
+    /*0x1C*/ struct SaveBlock2 **saveBlock2;
+    /*0x20*/ struct SaveBlock3 **saveBlock3;
+    /*0x24*/ u16 lastTrainerIdOffset;
+    /*0x26*/ u16 flagsOffset;
+    /*0x28*/ u16 speciesTypesOffset;
+    /*0x2A*/ u16 moveTypesOffset;
+    /*0x2C*/ u16 speciesDebugOffset;
+    /*0x2E*/ u16 moveDebugOffset;
+    /*0x30*/ u16 speciesDebugFlag;
+    /*0x32*/ u16 moveDebugFlag;
+    /*0x34*/ u16 trainerCount;
+    /*0x36*/ u8 rerollEachBattle;
 };
 
 __attribute__((section(".text.header_rhh"))) USED static const struct TrainerGuideHeader sTrainerGuideHeader =
@@ -91,9 +105,21 @@ __attribute__((section(".text.header_rhh"))) USED static const struct TrainerGui
     .versionMajor = GAME_VERSION_MAJOR,
     .versionMinor = GAME_VERSION_MINOR,
     .versionPatch = GAME_VERSION_PATCH,
-    .revision = 3,
+    .revision = 4,
     .saveBlock1 = &gSaveBlock1Ptr,
     .state = &sTrainerGuideState,
     .battleRules = gActiveBattleRules,
     .battleRulesInitialized = &gBattleRulesInitialized,
+    .saveBlock2 = &gSaveBlock2Ptr,
+    .saveBlock3 = &gSaveBlock3Ptr,
+    .lastTrainerIdOffset = offsetof(struct SaveBlock1, lastTrainerId),
+    .flagsOffset = offsetof(struct SaveBlock1, flags),
+    .speciesTypesOffset = offsetof(struct SaveBlock2, randomSpeciesType),
+    .moveTypesOffset = offsetof(struct SaveBlock3, randomMoveType),
+    .speciesDebugOffset = offsetof(struct SaveBlock2, DebugRandomSpeciesType),
+    .moveDebugOffset = offsetof(struct SaveBlock2, DebugRandomMoveType),
+    .speciesDebugFlag = FLAG_DEBUG_RANDOMSPECIESTYPE,
+    .moveDebugFlag = FLAG_DEBUG_RANDOMMOVETYPE,
+    .trainerCount = TRAINERS_COUNT,
+    .rerollEachBattle = REROLL_EACH_BATTLE,
 };

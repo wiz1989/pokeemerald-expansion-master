@@ -64,6 +64,16 @@ def constants(path, prefix):
     return {name: int(number) for name, number in matches}
 
 
+def type_names():
+    numbers = constants("include/constants/pokemon.h", "TYPE_")
+    matches = re.findall(r'^\s*\[(TYPE_\w+)\]\s*=\s*\{\s*\.name\s*=\s*_\("([^"\n]*)"\)',
+                         read("src/data/types_info.h"), re.M)
+    names = {numbers[name]: value for name, value in matches if name in numbers}
+    if set(names) != set(numbers.values()):
+        raise ValueError("Could not resolve every Pokémon type name")
+    return names
+
+
 def section_names():
     sections = json.loads(read("src/data/region_map/region_map_sections.json"))["map_sections"]
     names = {s["id"]: s["name"].title() for s in sections if "name" in s}
@@ -571,6 +581,7 @@ def main():
         "src/battle_rules.c",
         "include/battle_rules.h",
         "include/constants/battle_rules.h",
+        "include/constants/pokemon.h",
         "data/maps/map_groups.json",
     )
     party_fingerprint = {path: digest(ROOT / path) for path in party_paths}
@@ -732,6 +743,7 @@ def main():
         "gameVersion": game_version(),
         "levelCaps": level_caps,
         "ruleNames": RULE_NAMES,
+        "typeNames": type_names(),
         "locations": [{"id": section, "name": names[section]} for section in sections],
         "maps": map_sections(),
         "mapNames": map_names(),

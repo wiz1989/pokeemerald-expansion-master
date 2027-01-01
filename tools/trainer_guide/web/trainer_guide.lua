@@ -1,19 +1,44 @@
 -- Trainer Guide live connection for mGBA 0.10 or newer.
 -- Load it with Tools > Scripting > File > Load script, then tick "Follow mGBA" on the guide page.
 -- It only listens on this computer and only reports the game version, the player's position,
--- the settings which affect trainers, defeated trainers, active opponents, and active rules.
+-- the settings which affect trainers, defeated trainers, active opponents, rules, and banned types.
 
 -- mGBA runs all scripts in one environment, so everything stays local.
 local PORT = 8765
 local MAGIC = "TGUIDE1\0"
-local SCRIPT_REVISION = 3
+local SCRIPT_REVISION = 4
 local ROM_START = 0x08000000
 local EWRAM_START, EWRAM_END = 0x02000000, 0x0203FFFF
 local TRAINER_FLAG_BYTES = 108
 local server
 
+-- Read cached choices without causing the game to roll a type or advance its RNG.
+local function ruleTypes(header, saveBlock1)
+    local saveBlock2 = emu:read32(emu:read32(header + 28))
+    local saveBlock3 = emu:read32(emu:read32(header + 32))
+    local trainer = emu:read16(saveBlock1 + emu:read16(header + 36))
+    if saveBlock2 < EWRAM_START or saveBlock2 > EWRAM_END
+        or saveBlock3 < EWRAM_START or saveBlock3 > EWRAM_END
+        or trainer >= emu:read16(header + 52) then
+        return '{"species":false,"move":false}'
+    end
+    local flags = saveBlock1 + emu:read16(header + 38)
+    local function typeValue(save, typesOffset, debugOffset, debugFlag)
+        local flag = emu:read16(header + debugFlag)
+        local byte = emu:read8(flags + math.floor(flag / 8))
+        if math.floor(byte / 2 ^ (flag % 8)) % 2 == 1 then
+            return tostring(emu:read8(saveBlock2 + emu:read16(header + debugOffset)))
+        end
+        if emu:read8(header + 54) ~= 0 then return "false" end
+        local value = emu:read8(save + emu:read16(header + typesOffset) + trainer)
+        return value == 0 and "null" or tostring(value)
+    end
+    return '{"species":' .. typeValue(saveBlock2, 40, 44, 48)
+        .. ',"move":' .. typeValue(saveBlock3, 42, 46, 50) .. '}'
+end
+
 -- The settings and defeated trainers, or nothing for ROMs which do not provide them.
-local function progress(header)
+local function progress(header, saveBlock1)
     if emu:read8(header + 11) < 1 then
         return ""
     end
@@ -47,6 +72,9 @@ local function progress(header)
                     if rule ~= 0 then table.insert(rules, rule) end
                 end
                 active = active .. ',"activeRules":[' .. table.concat(rules, ",") .. ']'
+                if emu:read8(header + 11) >= 4 then
+                    active = active .. ',"activeRuleTypes":' .. ruleTypes(header, saveBlock1)
+                end
             end
         end
     end
@@ -75,7 +103,7 @@ local function state()
         .. '"mapGroup":%d,"mapNum":%d,"x":%d,"y":%d%s}',
         emu:read8(header + 8), emu:read8(header + 9), emu:read8(header + 10),
         SCRIPT_REVISION, emu:read8(header + 11), mapGroup, mapNum,
-        emu:read16(saveBlock1), emu:read16(saveBlock1 + 2), progress(header))
+        emu:read16(saveBlock1), emu:read16(saveBlock1 + 2), progress(header, saveBlock1))
 end
 
 local function respond(client)

@@ -35,6 +35,7 @@ const LIVE_URL = "http://127.0.0.1:8765/";
 // The last answer from a running game while following it
 let live = null;
 let ruleNames = null;
+let typeNames = null;
 
 function element(tag, className, text) {
     const node = document.createElement(tag);
@@ -217,7 +218,16 @@ function updateRules(section) {
     if (!section.rulesHint) return;
     const active = showActiveRulesBox.checked && ruleNames && live?.rulesSupported && Array.isArray(live.activeRules)
         && section.trainerNumbers.some(number => live.activeTrainers?.includes(number));
-    const rules = active ? live.activeRules.map(id => ruleNames[id] || `Battle Rule ${id}`) : section.possibleRules;
+    const rules = active ? live.activeRules.map(id => {
+        const name = ruleNames[id] || `Battle Rule ${id}`;
+        // BATTLERULE_BANNEDTYPE and BATTLERULE_BANNEDMOVETYPE.
+        const typeKey = { 1: "species", 2: "move" }[id];
+        if (!typeKey || !live.activeRuleTypes) return name;
+        const type = live.activeRuleTypes[typeKey];
+        if (type === null) return `${name} (not selected yet)`;
+        if (type === false || type === undefined) return `${name} (type unavailable)`;
+        return `${name} ${typeNames?.[type] || `Type ${type}`}`;
+    }) : section.possibleRules;
     const hidden = !active && !rules.length;
     const className = active ? "active-rules" : "hint";
     const text = active ? `Active Battle rules: ${rules.join(", ") || "None"}`
@@ -603,6 +613,10 @@ function followGame(data) {
             status += game.scriptRevision >= 3 && game.romRevision < 3
                 ? " Active rules need a newer ROM."
                 : " Active rules need an updated ROM or Lua script.";
+        } else if (showActiveRulesBox.checked) {
+            if (!(game.scriptRevision >= 4)) status += " Banned rule types need an updated Lua script.";
+            else if (game.romRevision < 4) status += " Banned rule types need a newer ROM.";
+            else if (!typeNames) status += " Banned rule types need updated trainer data.";
         }
         if (!ruleNames) status += " Active rules need updated trainer data.";
         if (game.version !== data.gameVersion) {
@@ -691,6 +705,7 @@ async function start() {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json();
     ruleNames = data.ruleNames;
+    typeNames = data.typeNames;
 
     document.getElementById("scenario").textContent = `Game version ${data.gameVersion}`;
     for (const location of data.locations.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))) {
