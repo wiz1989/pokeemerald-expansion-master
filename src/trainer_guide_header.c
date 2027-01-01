@@ -33,6 +33,8 @@ struct TrainerGuideState
     /*0x06*/ u8 bossUpgrade;
     /*0x07*/ u8 lilycoveRival;
     /*0x08*/ u8 defeated[TRAINER_FLAG_BYTES];
+    /*0x74*/ u16 opponentA;
+    /*0x76*/ u16 opponentB;
 };
 
 static EWRAM_DATA struct TrainerGuideState sTrainerGuideState = {0};
@@ -55,7 +57,14 @@ void TrainerGuide_Update(void)
     sTrainerGuideState.bossUpgrade = gSaveBlock2Ptr->bossUpgrade;
     sTrainerGuideState.lilycoveRival = FlagGet(FLAG_MET_RIVAL_LILYCOVE);
     memcpy(sTrainerGuideState.defeated, &gSaveBlock1Ptr->flags[TRAINER_FLAGS_START / 8], TRAINER_FLAG_BYTES);
+    TrainerGuide_SetBattle(TRAINER_NONE, TRAINER_NONE);
     sTrainerGuideState.ready = TRUE;
+}
+
+void TrainerGuide_SetBattle(u16 opponentA, u16 opponentB)
+{
+    sTrainerGuideState.opponentA = opponentA < MAX_TRAINERS_COUNT ? opponentA : TRAINER_NONE;
+    sTrainerGuideState.opponentB = opponentB < MAX_TRAINERS_COUNT ? opponentB : TRAINER_NONE;
 }
 
 // Lets the trainer guide's mGBA script find live data in any build.
@@ -67,7 +76,7 @@ struct TrainerGuideHeader
     /*0x08*/ u8 versionMajor;
     /*0x09*/ u8 versionMinor;
     /*0x0A*/ u8 versionPatch;
-    /*0x0B*/ u8 revision; // 1 added the state
+    /*0x0B*/ u8 revision; // 1 added the state, 2 added active opponents
     /*0x0C*/ struct SaveBlock1 **saveBlock1;
     /*0x10*/ const struct TrainerGuideState *state;
 };
@@ -78,7 +87,7 @@ __attribute__((section(".text.header_rhh"))) USED static const struct TrainerGui
     .versionMajor = GAME_VERSION_MAJOR,
     .versionMinor = GAME_VERSION_MINOR,
     .versionPatch = GAME_VERSION_PATCH,
-    .revision = 1,
+    .revision = 2,
     .saveBlock1 = &gSaveBlock1Ptr,
     .state = &sTrainerGuideState,
 };

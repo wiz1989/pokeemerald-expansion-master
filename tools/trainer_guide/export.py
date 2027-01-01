@@ -72,6 +72,8 @@ def scan_map(map_name, objects):
     """Returns (section id, {trainer constant: [places]}) for the non-rematch battles of a map."""
     map_data = json.loads(read(f"data/maps/{map_name}/map.json"))
     trainers = {}
+    scripts = {}
+    battles = {}
     label = None
     path = ROOT / f"data/maps/{map_name}/scripts.inc"
     if not path.exists():
@@ -80,7 +82,10 @@ def scan_map(map_name, objects):
         label_match = re.match(r"(\w+)::?", line)
         if label_match:
             label = label_match.group(1)
+            scripts[label] = []
             continue
+        if label:
+            scripts[label].append(line.split("@", 1)[0].strip())
         battle = re.match(r"\s*(trainerbattle\w*)\s+(.+)", line)
         if not battle or "rematch" in battle.group(1):
             continue
@@ -94,18 +99,50 @@ def scan_map(map_name, objects):
             trainer_id = args[0]
         if not re.fullmatch(r"TRAINER_\w+", trainer_id):
             raise ValueError(f"Unrecognized trainer battle in {path}: {line}")
+        battles.setdefault(label, []).append(trainer_id)
         places = trainers.setdefault(trainer_id, [])
         # Battles started by story scripts have no map object of their own.
         fallback = {"map": map_name, "localId": None, "x": None, "y": None, "script": None, "graphics": None,
                     "location": map_data["region_map_section"]}
         for place in objects.get(label, [fallback]):
             if place not in places:
-                places.append(place)
+                places.append(place.copy())
 
     for places in trainers.values():
         with_object = [p for p in places if p["localId"] is not None]
         if with_object:
             places[:] = with_object
+
+    for event in map_data.get("coord_events", []):
+        if event.get("type") != "trigger":
+            continue
+        pending = [event["script"]]
+        seen = set()
+        while pending:
+            script = pending.pop()
+            if script in seen:
+                continue
+            seen.add(script)
+            for line in scripts.get(script, []):
+                if re.match(r"trainerbattle\w*\s", line):
+                    for trainer_id in battles.get(script, []):
+                        for place in trainers[trainer_id]:
+                            if place["map"] != map_name:
+                                continue
+                            trigger = {"x": event["x"], "y": event["y"]}
+                            triggers = place.setdefault("triggers", [])
+                            if trigger not in triggers:
+                                triggers.append(trigger)
+                    break
+                branch = re.match(r"(goto\w*|call\w*|case)\s+(.+)", line)
+                if branch:
+                    target = branch.group(2).split(",")[-1].strip()
+                    if target in scripts:
+                        pending.append(target)
+                    if branch.group(1) == "goto":
+                        break
+                if line in ("end", "return"):
+                    break
     return map_data["region_map_section"], trainers
 
 

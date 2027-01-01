@@ -1,7 +1,7 @@
 -- Trainer Guide live connection for mGBA 0.10 or newer.
 -- Load it with Tools > Scripting > File > Load script, then tick "Follow mGBA" on the guide page.
 -- It only listens on this computer and only reports the game version, the player's position,
--- the settings which affect trainers and which trainers are defeated.
+-- the settings which affect trainers, defeated trainers, and active opponents.
 
 -- mGBA runs all scripts in one environment, so everything stays local.
 local PORT = 8765
@@ -27,10 +27,19 @@ local function progress(header)
     local defeated = emu:readRange(address + 8, TRAINER_FLAG_BYTES):gsub(".", function(byte)
         return string.format("%02x", byte:byte())
     end)
+    local active = ""
+    if emu:read8(header + 11) >= 2 then
+        local opponents = {}
+        local first = emu:read16(address + 8 + TRAINER_FLAG_BYTES)
+        local second = emu:read16(address + 10 + TRAINER_FLAG_BYTES)
+        if first ~= 0 then table.insert(opponents, first) end
+        if second ~= 0 then table.insert(opponents, second) end
+        active = ',"activeTrainers":[' .. table.concat(opponents, ",") .. ']'
+    end
     return string.format(',"settings":{"gender":"%s","starter":%s,"split":%d,"levelCaps":%s,'
         .. '"harderTrainers":%s,"bossUpgrade":%s,"lilycoveRival":%s},"defeated":"%s"',
         emu:read8(address + 1) == 0 and "BOY" or "GIRL", starters[emu:read8(address + 2)] or "null",
-        emu:read8(address + 3), flag(4), flag(5), flag(6), flag(7), defeated)
+        emu:read8(address + 3), flag(4), flag(5), flag(6), flag(7), defeated) .. active
 end
 
 local function state()

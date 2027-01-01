@@ -7,5 +7,6 @@
 extern const u16 gTrainerGuideLevelCapFlags[TRAINER_GUIDE_SPLITS];
 
 void TrainerGuide_Update(void);
+void TrainerGuide_SetBattle(u16 opponentA, u16 opponentB);
 
 #endif // GUARD_TRAINER_GUIDE_H

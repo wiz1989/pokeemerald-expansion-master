@@ -81,6 +81,8 @@
 #include "constants/weather.h"
 #include "cable_club.h"
 #include "trainer_export.h"
+#include "trainer_guide.h"
+#include "constants/opponents.h"
 
 extern const struct BgTemplate gBattleBgTemplates[];
 extern const struct WindowTemplate *const gBattleWindowTemplates[];
@@ -439,6 +441,15 @@ const u8 *const gStatusConditionStringsTable[][2] =
 
 void CB2_InitBattle(void)
 {
+    if ((gBattleTypeFlags & BATTLE_TYPE_TRAINER)
+        && !(gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_RECORDED | BATTLE_TYPE_FRONTIER
+                                 | BATTLE_TYPE_TRAINER_HILL | BATTLE_TYPE_EREADER_TRAINER
+                                 | BATTLE_TYPE_SECRET_BASE)))
+        TrainerGuide_SetBattle(TRAINER_BATTLE_PARAM.opponentA,
+                               (gBattleTypeFlags & BATTLE_TYPE_TWO_OPPONENTS) ? TRAINER_BATTLE_PARAM.opponentB : TRAINER_NONE);
+    else
+        TrainerGuide_SetBattle(TRAINER_NONE, TRAINER_NONE);
+
     if (!gTestRunnerEnabled)
         MoveSaveBlocks_ResetHeap();
     AllocateBattleResources();

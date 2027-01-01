@@ -232,6 +232,7 @@ function trainerSection(trainer, location, levelCaps, battles = [trainer], selec
     const pictures = element("div", "trainer-pictures");
     const places = selectedPlaces || trainer.places.filter(p => p.location === location);
     section.places = places;
+    section.trainerNumbers = [trainer.number];
     pictures.append(image(trainer.pic, "portrait", ""));
     for (const place of places) {
         if (place.sprite) pictures.append(image(place.sprite, "overworld", "Overworld sprite"));
@@ -296,6 +297,7 @@ function linkedBattleSection(link, trainers, partner, levelCaps) {
     const header = element("div", "trainer-header");
     const pictures = element("div", "trainer-pictures");
     section.places = [];
+    section.trainerNumbers = trainers.map(trainer => trainer.number);
     for (const [index, trainer] of trainers.entries()) {
         pictures.append(image(trainer.pic, "portrait", ""));
         const place = trainer.places.find(p => p.script === link.scripts[index] && p.map === link.map);
@@ -315,7 +317,10 @@ function linkedBattleSection(link, trainers, partner, levelCaps) {
     header.append(info);
     section.append(header);
 
-    let mode = battleSelect.value === "single" && link.optional ? "single" : "double";
+    const activeOpponents = live?.activeTrainers || [];
+    const activeSingle = activeOpponents.length === 1 && section.trainerNumbers.includes(activeOpponents[0]);
+    let mode = link.optional && (battleSelect.value === "single" || (activeSingle && battleSelect.value !== "double"))
+        ? "single" : "double";
     const content = element("div");
     const choices = element("p", "variants", "Battle: ");
     const buttons = [];
@@ -425,6 +430,7 @@ function matchesFilters(trainer) {
 // One hex byte per eight trainers, lowest bit first
 function isDefeated(trainer) {
     if (!hideDefeatedBox.checked || !live?.defeated) return false;
+    if (live.activeTrainers?.includes(trainer.number)) return false;
     const byte = parseInt(live.defeated.substr((trainer.number >> 3) * 2, 2), 16);
     return (byte & (1 << (trainer.number & 7))) !== 0;
 }
@@ -469,13 +475,17 @@ function restoreRunSettings() {
     }
 }
 
-// Puts the trainers closest to the player first. Moving the sections keeps what the user selected in them.
+// Puts the active battle first, then the closest trainers. Moving sections preserves their selections.
 function sortByDistance(data) {
     const map = live && data.mapNames[`${live.mapGroup}.${live.mapNum}`];
     const distance = section => {
         if (!section.places) return -1; // Messages stay on top.
-        return Math.min(...section.places.map(place => place.map === map && place.x !== null
-            ? Math.abs(place.x - live.x) + Math.abs(place.y - live.y) : Infinity));
+        if (section.trainerNumbers?.some(number => live?.activeTrainers?.includes(number))) return -0.5;
+        return Math.min(...section.places.flatMap(place => {
+            if (place.map !== map) return [Infinity];
+            return [place, ...(place.triggers || [])].map(point => point.x !== null
+                ? Math.abs(point.x - live.x) + Math.abs(point.y - live.y) : Infinity);
+        }));
     };
     const current = [...trainerList.children];
     const sorted = [...current].sort((a, b) => distance(a) - distance(b) || a.order - b.order);
@@ -503,6 +513,7 @@ function render(data) {
     const hasFinalRematch = trainers.some(t => t.gabbyBattle === 4 || t.gabbyBattle === 5);
     const gabbyBattles = visible.filter(t => t.gabbyBattle && matchesFilters(t) && !isDefeated(t))
         .sort((a, b) => a.gabbyBattle - b.gabbyBattle);
+    const selectedGabby = gabbyBattles.find(t => live?.activeTrainers?.includes(t.number)) || gabbyBattles[0];
     const sections = [];
     for (const trainer of visible) {
         const places = trainer.places.filter(p => p.location === location);
@@ -522,7 +533,7 @@ function render(data) {
         }
         const unlinked = places.filter(place => !byScript.has(place.script));
         if (unlinked.length && matchesFilters(trainer) && !isDefeated(trainer)
-                && (!trainer.gabbyBattle || trainer === gabbyBattles[0])) {
+                && (!trainer.gabbyBattle || trainer === selectedGabby)) {
             sections.push(trainerSection(trainer, location, data.levelCaps,
                 trainer.gabbyBattle ? gabbyBattles : [trainer], unlinked, hasFinalRematch));
         }
@@ -545,13 +556,18 @@ function followGame(data) {
     let lastProgress = null;
     let timer;
     let session = 0;
+    const specialNumbers = new Set(data.trainers
+        .filter(t => t.gabbyBattle || data.linkedBattles.some(link => link.optional && link.trainers.includes(t.id)))
+        .map(t => t.number));
 
     function show(game) {
         const section = data.maps[`${game.mapGroup}.${game.mapNum}`];
         const known = data.locations.some(location => location.id === section);
         // Only redraw for changes which affect the list, so selections in it are kept.
         const progress = JSON.stringify([useGameBox.checked && game.settings,
-                                         hideDefeatedBox.checked && game.defeated]);
+                                         hideDefeatedBox.checked && game.defeated,
+                                         (hideDefeatedBox.checked || game.activeTrainers?.some(n => specialNumbers.has(n)))
+                                             && game.activeTrainers]);
         live = game;
         updateControls();
         if (section !== lastSection || progress !== lastProgress) {
@@ -572,6 +588,15 @@ function followGame(data) {
         return status;
     }
 
+    function clearLive() {
+        if (!live) return;
+        live = null;
+        lastSection = null;
+        lastProgress = null;
+        restoreRunSettings();
+        render(data);
+    }
+
     async function poll(current) {
         let status;
         try {
@@ -581,12 +606,14 @@ function followGame(data) {
             if (game.game) {
                 status = show(game);
             } else {
+                clearLive();
                 status = game.reason === "unsupported"
                     ? "This ROM does not support live mode. Use a newer release."
                     : "Connected, waiting for your save to load.";
             }
         } catch {
             if (current !== session) return;
+            clearLive();
             status = "No answer from mGBA. Is the script loaded and the game running?";
         }
         // Only write changes, so screen readers are not interrupted every second.

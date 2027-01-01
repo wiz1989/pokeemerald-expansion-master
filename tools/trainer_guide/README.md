@@ -68,14 +68,18 @@ The page can select the player's current location automatically. Players get the
    under **File > Edit autorun scripts** in the scripting window.
 3. Tick **Follow mGBA** on the page. The browser may ask for permission to connect to this device.
 
-While following, trainers on the player's current map are listed closest first and **Hide defeated**
-removes beaten trainers. **Use game settings** takes the location and the current run settings from the game.
+While following, trainers on the player's current map are listed closest first, including supported
+scripted encounters measured from their trigger tiles. With a compatible ROM and script, the active
+trainer battle appears first. Location, name and battle filters still apply. **Hide defeated** removes
+beaten trainers, except during their active battle. **Use game settings** takes the location and the
+current run settings from the game.
 
 The script listens on `127.0.0.1:8765` and reports only the game version, the player's position, the
-settings which affect trainers and which trainers are defeated. It finds them through
-`src/trainer_guide_header.c`, so ROMs built without that file are not supported, and ROMs up to 1.1.5
-only report the position. mGBA must keep running while the browser has focus, so turn off any option
-that pauses it when inactive.
+settings which affect trainers, which trainers are defeated, and active trainer IDs. It finds them through
+`src/trainer_guide_header.c`, so ROMs built without that file are not supported. Header revision 0 only
+reports position; revision 1 also reports settings and defeated trainers. Active-battle detection requires
+header revision 2 and the updated script. Older ROMs and scripts still support proximity sorting. mGBA must
+keep running while the browser has focus, so turn off any option that pauses it when inactive.
 
 ## Publish the page
 
@@ -107,5 +111,7 @@ His levels are fixed by the game, and Bosses+ selects his harder team.
 - Paired grunts show individual Pokémon exports, not a randomly assembled full-team export.
 - Split evolution variants for other trainers are sampled rather than exhaustive.
 - Story encounters may need an `overworld` override if their battle script is not linked to a map object.
+- Trigger proximity follows local script branches to the first trainer battle without evaluating their
+  conditions. Encounters reached through unsupported script commands or other maps may need manual lookup.
 - Only the configured trainer pairs are linked; the game can also pair other trainers who see the player
   at the same time.
