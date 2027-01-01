@@ -18,6 +18,11 @@ const liveStatus = document.getElementById("liveStatus");
 const useGameBox = document.getElementById("useGame");
 const hideDefeatedBox = document.getElementById("hideDefeated");
 const runControls = document.getElementById("runControls");
+const streamerMode = document.getElementById("streamerMode");
+
+streamerMode.addEventListener("change", () => {
+    document.body.classList.toggle("streamer-mode", streamerMode.checked);
+});
 
 // Describe the playthrough, so they are remembered or read from the game.
 const runInputs = [genderSelect, starterSelect, capSelect, levelCapsBox, harderTrainersBox, bossUpgradeBox,
@@ -85,10 +90,24 @@ function monDetails(mon) {
                   ["Nature", mon.nature || "Random"], ["Gender", genderText(mon)],
                   ["Item", mon.item || "None"], ["IVs", stats(mon.ivs)]];
     if (mon.evs.some(value => value > 0)) rows.push(["EVs", stats(mon.evs)]);
-    for (const [name, value] of rows) details.append(element("dt", "", name), element("dd", "", value));
+    for (const [name, value] of rows) {
+        const className = name === "IVs" ? "mon-ivs" : "";
+        if (name === "Possible abilities") {
+            details.append(element("dt", "standard-ability-label", name),
+                           element("dt", "streamer-only", "Abilities"));
+        } else {
+            details.append(element("dt", className, name));
+        }
+        details.append(element("dd", className, value));
+    }
 
     const moves = element("ul", "moves");
-    for (const move of mon.moves) moves.append(element("li", "", move));
+    for (const [index, move] of mon.moves.entries()) {
+        const cell = element("li", "", move);
+        cell.dataset.type = mon.moveTypes[index].toLowerCase();
+        cell.title = `${mon.moveTypes[index]} type`;
+        moves.append(cell);
+    }
     return [details, moves];
 }
 
@@ -102,6 +121,13 @@ function monCard(variants, team, slot) {
         const title = element("h3", "", mon.species);
         title.append(element("span", "level", `Lv. ${mon.level}`));
         card.replaceChildren(image(mon.pic, "sprite", ""), title);
+        const types = element("p", "species-types");
+        for (const type of mon.types) {
+            const badge = element("span", "type-badge", type);
+            badge.dataset.type = type.toLowerCase();
+            types.append(badge);
+        }
+        card.append(types);
         if (variants.length > 1) {
             const sameSpecies = variants.every(variant => variant.species === variants[0].species);
             const choices = element("p", "variants", sameSpecies ? "Variant: " : "Random: ");
@@ -116,6 +142,10 @@ function monCard(variants, team, slot) {
                 choices.append(button);
             }
             card.append(choices);
+            const names = [...new Set(variants.map(variant => variant.species))];
+            card.append(element("p", "streamer-only hint", names.length > 1
+                ? `Possible species: ${names.join(" / ")}`
+                : "Other variants are available in standard mode."));
         }
         card.append(...monDetails(mon));
     };
@@ -156,6 +186,8 @@ function exportControls(team, label = "Copy Showdown export") {
 function gruntPool(slots, message = "Grunt single battles will always randomize three party members out of the shown pool.") {
     const container = element("div", "grunt-pool");
     const choices = element("p", "variants", "Possible species: ");
+    const species = element("p", "streamer-only hint",
+        `Possible species: ${slots.map(variants => variants[0].species).join(" / ")}`);
     const layout = element("div", "grunt-layout");
     const detail = element("div");
     const team = [];
@@ -173,7 +205,7 @@ function gruntPool(slots, message = "Grunt single battles will always randomize 
         choices.append(button);
     });
     layout.append(detail, element("p", "hint", message));
-    container.append(choices, layout);
+    container.append(choices, species, layout);
     show(0);
     return container;
 }
@@ -196,22 +228,26 @@ function scenarioKey(split) {
 function trainerSection(trainer, location, levelCaps, battles = [trainer], selectedPlaces = null, hasFinalRematch = false) {
     const section = element("section", "trainer");
     const header = element("div", "trainer-header");
+    const pictures = element("div", "trainer-pictures");
     const places = selectedPlaces || trainer.places.filter(p => p.location === location);
     section.places = places;
-    header.append(image(trainer.pic, "portrait", ""));
+    pictures.append(image(trainer.pic, "portrait", ""));
     for (const place of places) {
-        if (place.sprite) header.append(image(place.sprite, "overworld", "Overworld sprite"));
+        if (place.sprite) pictures.append(image(place.sprite, "overworld", "Overworld sprite"));
     }
+    header.append(pictures);
 
     const split = capSelect.value === "" ? null : Number(capSelect.value);
 
-    const info = element("div");
+    const info = element("div", "trainer-info");
     const title = element("h2", "", `${trainer.class} ${trainer.name}`);
     if (trainer.double) title.append(element("span", "badge", "Double battle"));
     const maps = new Set(places.map(p => mapName(p.map)));
     const cap = !levelCapsBox.checked ? "Level caps off" :
         split === null ? "Level cap not set" : `Level cap ${levelCaps[split]}`;
-    info.append(title, element("p", "map", `${[...maps].join(", ")} · ${cap}`));
+    info.append(title,
+        element("span", "badge streamer-only streamer-battle-type", trainer.double ? "Double battle" : "Single battle"),
+        element("p", "map", `${[...maps].join(", ")} · ${cap}`));
     header.append(info);
     section.append(header);
 
@@ -257,20 +293,23 @@ function trainerSection(trainer, location, levelCaps, battles = [trainer], selec
 function linkedBattleSection(link, trainers, partner, levelCaps) {
     const section = element("section", "trainer");
     const header = element("div", "trainer-header");
+    const pictures = element("div", "trainer-pictures");
     section.places = [];
     for (const [index, trainer] of trainers.entries()) {
-        header.append(image(trainer.pic, "portrait", ""));
+        pictures.append(image(trainer.pic, "portrait", ""));
         const place = trainer.places.find(p => p.script === link.scripts[index] && p.map === link.map);
         section.places.push(place);
-        if (place.sprite) header.append(image(place.sprite, "overworld", "Overworld sprite"));
+        if (place.sprite) pictures.append(image(place.sprite, "overworld", "Overworld sprite"));
     }
-    const info = element("div");
+    header.append(pictures);
+    const info = element("div", "trainer-info");
     const title = element("h2", "", trainers.map(t => `${t.class} ${t.name}`).join(" & "));
     title.append(element("span", "badge", "Two-trainer battle"));
     const split = capSelect.value === "" ? null : Number(capSelect.value);
     const cap = !levelCapsBox.checked ? "Level caps off" :
         split === null ? "Level cap not set" : `Level cap ${levelCaps[split]}`;
-    info.append(title, element("p", "map", `${mapName(link.map)} · ${cap}`));
+    const streamBattleType = element("span", "badge streamer-only streamer-battle-type");
+    info.append(title, streamBattleType, element("p", "map", `${mapName(link.map)} · ${cap}`));
     if (partner) info.append(element("p", "", `Your ally: ${partner.name}`));
     header.append(info);
     section.append(header);
@@ -281,6 +320,7 @@ function linkedBattleSection(link, trainers, partner, levelCaps) {
     const buttons = [];
 
     const show = () => {
+        streamBattleType.textContent = mode === "double" ? "Two-trainer battle" : "Single battles";
         buttons.forEach(([button, value]) => button.setAttribute("aria-pressed", value === mode));
         content.replaceChildren();
         if (levelCapsBox.checked && split === null) {

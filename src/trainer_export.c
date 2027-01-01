@@ -31,6 +31,7 @@
 #include "constants/battle_rules.h"
 #include "constants/flags.h"
 #include "constants/maps.h"
+#include "constants/moves.h"
 #include "constants/opponents.h"
 #include "constants/pokemon.h"
 #include "constants/trainers.h"
@@ -241,6 +242,8 @@ static void PrintMon(u32 slot, u32 partySlot, struct Pokemon *mon)
 {
     u32 i;
     u32 species = GetMonData(mon, MON_DATA_SPECIES);
+    u32 type1 = GetSpeciesType(species, 0);
+    u32 type2 = GetSpeciesType(species, 1);
     u32 item = GetMonData(mon, MON_DATA_HELD_ITEM);
     u32 pic = ExportMonPic(mon);
 
@@ -249,6 +252,8 @@ static void PrintMon(u32 slot, u32 partySlot, struct Pokemon *mon)
                  Hex(GetSpeciesName(species)),
                  GetMonData(mon, MON_DATA_LEVEL),
                  pic);
+    EXPORT_PRINT("TG {\"type\":\"speciesTypes\",\"first\":\"%s\",\"second\":\"%s\"}",
+                 Hex(gTypesInfo[type1].name), type1 != type2 ? Hex(gTypesInfo[type2].name) : "");
     EXPORT_PRINT("TG {\"type\":\"gender\",\"gender\":%d,\"mask\":%d}", GetMonGender(mon), sGenderMasks[partySlot]);
     EXPORT_PRINT("TG {\"type\":\"trait\",\"ability\":\"%s\",\"abilityFixed\":%d,\"nature\":\"%s\",\"randomNature\":%d,\"item\":\"%s\"}",
                  sPartyAbilityFixed[partySlot] ? Hex(gAbilitiesInfo[GetMonAbility(mon)].name) : "",
@@ -265,7 +270,13 @@ static void PrintMon(u32 slot, u32 partySlot, struct Pokemon *mon)
     {
         u32 move = GetMonData(mon, MON_DATA_MOVE1 + i);
         if (move != MOVE_NONE)
-            EXPORT_PRINT("TG {\"type\":\"move\",\"name\":\"%s\"}", Hex(GetMoveName(move)));
+        {
+            u32 type = move == MOVE_HIDDEN_POWER
+                ? GetDynamicMoveType(mon, move, 0, MON_OUTSIDE_BATTLE)
+                : GetMoveType(move);
+            EXPORT_PRINT("TG {\"type\":\"move\",\"name\":\"%s\",\"moveType\":\"%s\"}",
+                         Hex(GetMoveName(move)), Hex(gTypesInfo[type].name));
+        }
     }
 
     // Order: HP, Atk, Def, SpA, SpD, Speed

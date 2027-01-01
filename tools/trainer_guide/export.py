@@ -422,10 +422,12 @@ def parse_records(records):
         elif kind == "mon":
             species = text(record["species"])
             mon = {"species": species, "level": record["level"], "pic": f"data/images/mon{record['pic']}.png",
-                   "moves": [], "abilities": []}
+                   "moves": [], "moveTypes": [], "abilities": []}
             if record["speciesId"] in regions:
                 mon["showdownSpecies"] = species + regions[record["speciesId"]]
             team["party"].setdefault(record["slot"], []).append(mon)
+        elif kind == "speciesTypes":
+            mon["types"] = [text(value) for value in (record["first"], record["second"]) if value]
         elif kind == "gender":
             # MON_MALE, MON_FEMALE or MON_GENDERLESS
             mon["gender"] = {0x00: "M", 0xFE: "F", 0xFF: None}[record["gender"]]
@@ -440,6 +442,7 @@ def parse_records(records):
             mon["abilities"].append(text(record["name"]))
         elif kind == "move":
             mon["moves"].append(text(record["name"]))
+            mon["moveTypes"].append(text(record["moveType"]))
         elif kind == "stats":
             mon.update(record)
     return parsed, scenarios, [level_caps[split] for split in sorted(level_caps)], images
@@ -510,6 +513,10 @@ def main():
         "src/caps.c",
         "src/difficulty.c",
         "src/trainer_see.c",
+        "src/trainer_export.c",
+        "src/data/moves_info.h",
+        "src/data/types_info.h",
+        "src/data/pokemon/species_info.h",
         "src/data/trainers.party",
         "src/data/battle_partners.party",
         "include/data.h",
@@ -531,6 +538,8 @@ def main():
         "data/maps/map_groups.json",
     )
     party_fingerprint = {path: digest(ROOT / path) for path in party_paths}
+    for path in sorted((ROOT / "src/data/pokemon/species_info").glob("*_families.h")):
+        party_fingerprint[str(path.relative_to(ROOT))] = digest(path)
     party_fingerprint["romTest"] = fingerprint["romTest"]
     party_fingerprint["patchElf"] = fingerprint["patchElf"]
     metadata_fingerprint = {path: digest(ROOT / path) for path in metadata_paths}

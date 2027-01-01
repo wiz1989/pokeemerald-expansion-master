@@ -6,6 +6,8 @@ Showdown imports use a neutral nature when the nature is omitted.
 Abilities explicitly specified in trainer parties are shown and included in Showdown exports.
 Otherwise the guide shows possible abilities and omits the ability from the export; the destination
 tool may require the player to choose one.
+Pokémon cards show species types, and move cells use their base type's color. Hidden Power uses
+its IV-derived type instead. Some other moves can change type during battle.
 
 ## Update the data
 
@@ -25,8 +27,8 @@ make -j16 trainer-export fast
 Fast mode reuses trainer teams when the ROM, export tools and cached output are unchanged.
 It updates metadata and exports newly discovered trainers, but does not generate or check images;
 some pictures may be missing or outdated until a full export.
-Changes to party-generation dependencies trigger a full export. Text/export metadata changes refresh
-only boss, Elite Four, champion, partner and Petalburg Gym entries. In particular, editing even one trainer
+Changes to party-generation dependencies or the party exporter trigger a full export. Other metadata
+changes refresh only boss, Elite Four, champion, partner and Petalburg Gym entries. In particular, editing even one trainer
 currently triggers a full export: trainer data can affect compiled addresses and the game uses
 party data to determine Pokémon personalities. Run `trainer-export` without `fast` to force a
 fresh export.
@@ -51,6 +53,9 @@ python3 -m http.server -d tools/trainer_guide/web 8000
 ```
 
 Then open <http://localhost:8000>. Select your current level cap when Level Caps are enabled.
+**Streamer mode** hides the controls and shows only the first matching trainer entry in a narrow,
+larger-text layout; linked battles keep both trainers. The toggle returns to the normal view.
+Set filters and variant choices before switching modes.
 
 ## Follow the game in mGBA
 
