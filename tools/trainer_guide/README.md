@@ -74,7 +74,8 @@ trainer battle appears first. Location, name and battle filters still apply. **H
 beaten trainers, except during their active battle. **Use game settings** takes the location and the
 current run settings from the game. **Show active rules** replaces the possible rules on the active
 trainer's entry with the current rules during battle, highlighted in both layouts and bold in streamer
-mode. Other entries continue to show their possible rules. Banned Type and Banned Move Type show their
+mode. Unrevealed rules appear as `???` until the game reveals them, using the same logic as the
+battle debug menu. Other entries continue to show their possible rules. Banned Type and Banned Move Type show their
 selected type once the game has chosen it; until then the guide displays "not selected yet". Reading
 the type does not cause the game to choose it earlier.
 If `REROLL_EACH_BATTLE` is enabled, non-debug types are unavailable because the game rerolls
@@ -84,9 +85,9 @@ The script listens on `127.0.0.1:8765` and reports only the game version, ROM an
 settings which affect trainers, which trainers are defeated, active trainer IDs, battle rules and banned types. It finds them through
 `src/trainer_guide_header.c`, so ROMs built without that file are not supported. Header revision 0 only
 reports position; revision 1 also reports settings and defeated trainers. Active-battle detection requires
-header revision 2 and the updated script; active rules require revision 3, and banned rule types
-require revision 4. Both need an updated script.
-Older ROMs and scripts still support proximity sorting. mGBA must
+header revision 2 and the updated script. Active rules require header revision 5 and script revision 5
+so hidden rules are not exposed; older ROMs and scripts can still support proximity sorting but cannot
+show active rules in the current guide. mGBA must
 keep running while the browser has focus, so turn off any option that pauses it when inactive.
 
 ## Publish the page

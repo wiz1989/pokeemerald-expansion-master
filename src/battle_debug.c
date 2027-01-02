@@ -1561,35 +1561,6 @@ static void PadString(const u8 *src, u8 *dst)
 
 static const u8 sTextAll[] = _("All");
 
-static bool8 IsBattleRuleRevealed(u8 rule)
-{
-    u8 slot;
-
-    if (gSaveBlock2Ptr->announceRules == ANNOUNCE_RULES_ALWAYS
-     || (gSaveBlock2Ptr->announceRules == ANNOUNCE_RULES_BOSSES_ONLY && IsBossBattle()))
-        return TRUE;
-
-    switch (rule)
-    {
-    case BATTLERULE_1HP:
-    case BATTLERULE_1PP:
-    case BATTLERULE_PERISHCOUNT:
-    case BATTLERULE_TRICKROOM:
-    case BATTLERULE_INVERSE:
-        return TRUE;
-    default:
-        break;
-    }
-
-    for (slot = 0; slot < MAX_CONCURRENT_RULES; slot++)
-    {
-        if (gActiveBattleRules[slot] == rule && (gBattleStruct->revealedBattleRuleSlots & (1u << slot)))
-            return TRUE;
-    }
-
-    return FALSE;
-}
-
 static void PrintSecondaryEntries(struct BattleDebugMenu *data)
 {
     u8 text[20];

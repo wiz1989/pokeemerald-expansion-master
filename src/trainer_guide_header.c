@@ -1,13 +1,17 @@
 #include "global.h"
+#include "battle.h"
 #include "battle_rules.h"
 #include "event_data.h"
 #include "trainer_guide.h"
 #include "constants/opponents.h"
+#include "constants/battle_rules.h"
 
 #define TRAINER_FLAG_BYTES (MAX_TRAINERS_COUNT / 8)
+#define TRAINER_GUIDE_HIDDEN_RULE 0xFF
 
 STATIC_ASSERT(TRAINER_FLAGS_START % 8 == 0 && MAX_TRAINERS_COUNT % 8 == 0, TrainerFlagsAreNotByteAligned);
 STATIC_ASSERT(MAX_CONCURRENT_RULES == 3, TrainerGuideRuleCountChanged);
+STATIC_ASSERT(BATTLERULE_NOMISSES < TRAINER_GUIDE_HIDDEN_RULE, TrainerGuideHiddenRuleConflicts);
 STATIC_ASSERT(sizeof(struct SaveBlock1) <= 0xFFFF && sizeof(struct SaveBlock2) <= 0xFFFF
               && sizeof(struct SaveBlock3) <= 0xFFFF, TrainerGuideSaveOffsetsTooLarge);
 
@@ -42,6 +46,8 @@ struct TrainerGuideState
 };
 
 static EWRAM_DATA struct TrainerGuideState sTrainerGuideState = {0};
+static EWRAM_DATA u8 sVisibleBattleRules[MAX_CONCURRENT_RULES] = {0};
+static EWRAM_DATA bool8 sVisibleBattleRulesReady = FALSE;
 
 void TrainerGuide_Update(void)
 {
@@ -67,8 +73,26 @@ void TrainerGuide_Update(void)
 
 void TrainerGuide_SetBattle(u16 opponentA, u16 opponentB)
 {
+    sVisibleBattleRulesReady = FALSE;
     sTrainerGuideState.opponentA = opponentA < MAX_TRAINERS_COUNT ? opponentA : TRAINER_NONE;
     sTrainerGuideState.opponentB = opponentB < MAX_TRAINERS_COUNT ? opponentB : TRAINER_NONE;
+}
+
+void TrainerGuide_UpdateBattleRules(void)
+{
+    u32 i;
+
+    sVisibleBattleRulesReady = FALSE;
+    if (sTrainerGuideState.opponentA == TRAINER_NONE || !gBattleRulesInitialized || gBattleStruct == NULL)
+        return;
+
+    for (i = 0; i < MAX_CONCURRENT_RULES; i++)
+    {
+        u8 rule = gActiveBattleRules[i];
+        sVisibleBattleRules[i] = rule == BATTLERULE_NONE || IsBattleRuleRevealed(rule)
+                              ? rule : TRAINER_GUIDE_HIDDEN_RULE;
+    }
+    sVisibleBattleRulesReady = TRUE;
 }
 
 // Lets the trainer guide's mGBA script find live data in any build.
@@ -80,7 +104,7 @@ struct TrainerGuideHeader
     /*0x08*/ u8 versionMajor;
     /*0x09*/ u8 versionMinor;
     /*0x0A*/ u8 versionPatch;
-    /*0x0B*/ u8 revision; // 1 state, 2 active opponents, 3 active rules, 4 banned types
+    /*0x0B*/ u8 revision; // 1 state, 2 opponents, 3 rules, 4 banned types, 5 reveal-safe rules
     /*0x0C*/ struct SaveBlock1 **saveBlock1;
     /*0x10*/ const struct TrainerGuideState *state;
     /*0x14*/ const u8 *battleRules;
@@ -105,11 +129,11 @@ __attribute__((section(".text.header_rhh"))) USED static const struct TrainerGui
     .versionMajor = GAME_VERSION_MAJOR,
     .versionMinor = GAME_VERSION_MINOR,
     .versionPatch = GAME_VERSION_PATCH,
-    .revision = 4,
+    .revision = 5,
     .saveBlock1 = &gSaveBlock1Ptr,
     .state = &sTrainerGuideState,
-    .battleRules = gActiveBattleRules,
-    .battleRulesInitialized = &gBattleRulesInitialized,
+    .battleRules = sVisibleBattleRules,
+    .battleRulesInitialized = &sVisibleBattleRulesReady,
     .saveBlock2 = &gSaveBlock2Ptr,
     .saveBlock3 = &gSaveBlock3Ptr,
     .lastTrainerIdOffset = offsetof(struct SaveBlock1, lastTrainerId),

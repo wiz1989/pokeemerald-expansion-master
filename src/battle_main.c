@@ -597,6 +597,7 @@ static void CB2_InitBattleInternal(void)
 
         // recalulate battle rules
         ComputeActiveBattleRules();
+        TrainerGuide_UpdateBattleRules();
         if (IsActiveBattleRule(BATTLERULE_1HP))
         {
             u8 hp = 1;
@@ -1873,6 +1874,7 @@ void BattleMainCB2(void)
         BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
         SetMainCallback2(CB2_QuitRecordedBattle);
     }
+    TrainerGuide_UpdateBattleRules();
 }
 
 static void FreeRestoreBattleData(void)

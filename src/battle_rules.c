@@ -2,6 +2,7 @@
 #include "battle.h"
 #include "battle_rules.h"
 #include "battle_setup.h"
+#include "battle_util.h"
 #include "event_data.h"
 #include "malloc.h"
 #include "new_game.h"
@@ -243,11 +244,11 @@ const struct BossRulePool gBossRulePools[] =
     },
     {
         .trainerId = TRAINER_BRAWLY_1,
-        .rules = {BATTLERULE_NOSUPEREFFECTIVE, BATTLERULE_ONLYSTAB, BATTLERULE_NOREPEATINGMOVES},
+        .rules = {BATTLERULE_NOSTAB, BATTLERULE_ONLYSTAB, BATTLERULE_NOREPEATINGMOVES},
     },
     {
         .trainerId = TRAINER_WATTSON_1,
-        .rules = {BATTLERULE_NOREPEATINGMOVES, BATTLERULE_NOHELDITEMS, BATTLERULE_NOSUPEREFFECTIVE},
+        .rules = {BATTLERULE_NOREPEATINGMOVES, BATTLERULE_NOHEALING, BATTLERULE_NOSUPEREFFECTIVE},
     },
     {
         .trainerId = TRAINER_FLANNERY_1,
@@ -1072,6 +1073,35 @@ bool8 IsActiveBattleRule(u8 rule)
             return TRUE;
     }
     
+    return FALSE;
+}
+
+bool8 IsBattleRuleRevealed(u8 rule)
+{
+    u8 slot;
+
+    if (gSaveBlock2Ptr->announceRules == ANNOUNCE_RULES_ALWAYS
+     || (gSaveBlock2Ptr->announceRules == ANNOUNCE_RULES_BOSSES_ONLY && IsBossBattle()))
+        return TRUE;
+
+    switch (rule)
+    {
+    case BATTLERULE_1HP:
+    case BATTLERULE_1PP:
+    case BATTLERULE_PERISHCOUNT:
+    case BATTLERULE_TRICKROOM:
+    case BATTLERULE_INVERSE:
+        return TRUE;
+    default:
+        break;
+    }
+
+    for (slot = 0; slot < MAX_CONCURRENT_RULES; slot++)
+    {
+        if (gActiveBattleRules[slot] == rule && (gBattleStruct->revealedBattleRuleSlots & (1u << slot)))
+            return TRUE;
+    }
+
     return FALSE;
 }
 

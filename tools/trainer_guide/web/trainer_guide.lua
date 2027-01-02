@@ -6,14 +6,14 @@
 -- mGBA runs all scripts in one environment, so everything stays local.
 local PORT = 8765
 local MAGIC = "TGUIDE1\0"
-local SCRIPT_REVISION = 4
+local SCRIPT_REVISION = 5
 local ROM_START = 0x08000000
 local EWRAM_START, EWRAM_END = 0x02000000, 0x0203FFFF
 local TRAINER_FLAG_BYTES = 108
 local server
 
 -- Read cached choices without causing the game to roll a type or advance its RNG.
-local function ruleTypes(header, saveBlock1)
+local function ruleTypes(header, saveBlock1, speciesRevealed, moveRevealed)
     local saveBlock2 = emu:read32(emu:read32(header + 28))
     local saveBlock3 = emu:read32(emu:read32(header + 32))
     local trainer = emu:read16(saveBlock1 + emu:read16(header + 36))
@@ -33,8 +33,9 @@ local function ruleTypes(header, saveBlock1)
         local value = emu:read8(save + emu:read16(header + typesOffset) + trainer)
         return value == 0 and "null" or tostring(value)
     end
-    return '{"species":' .. typeValue(saveBlock2, 40, 44, 48)
-        .. ',"move":' .. typeValue(saveBlock3, 42, 46, 50) .. '}'
+    local species = speciesRevealed and typeValue(saveBlock2, 40, 44, 48) or "false"
+    local move = moveRevealed and typeValue(saveBlock3, 42, 46, 50) or "false"
+    return '{"species":' .. species .. ',"move":' .. move .. '}'
 end
 
 -- The settings and defeated trainers, or nothing for ROMs which do not provide them.
@@ -61,20 +62,26 @@ local function progress(header, saveBlock1)
         if first ~= 0 then table.insert(opponents, first) end
         if second ~= 0 then table.insert(opponents, second) end
         active = ',"activeTrainers":[' .. table.concat(opponents, ",") .. ']'
-        if emu:read8(header + 11) >= 3 then
+        if emu:read8(header + 11) >= 5 then
             active = active .. ',"rulesSupported":true'
             local initialized = emu:read32(header + 24)
             if #opponents > 0 and emu:read8(initialized) ~= 0 then
                 local rules = {}
+                local speciesRevealed, moveRevealed = false, false
                 local address = emu:read32(header + 20)
                 for i = 0, 2 do
                     local rule = emu:read8(address + i)
-                    if rule ~= 0 then table.insert(rules, rule) end
+                    if rule == 1 then speciesRevealed = true end
+                    if rule == 2 then moveRevealed = true end
+                    if rule == 0xFF then
+                        table.insert(rules, "null")
+                    elseif rule ~= 0 then
+                        table.insert(rules, tostring(rule))
+                    end
                 end
                 active = active .. ',"activeRules":[' .. table.concat(rules, ",") .. ']'
-                if emu:read8(header + 11) >= 4 then
-                    active = active .. ',"activeRuleTypes":' .. ruleTypes(header, saveBlock1)
-                end
+                active = active .. ',"activeRuleTypes":'
+                    .. ruleTypes(header, saveBlock1, speciesRevealed, moveRevealed)
             end
         end
     end
@@ -97,6 +104,9 @@ local function state()
     local mapGroup, mapNum = emu:read8(saveBlock1 + 4), emu:read8(saveBlock1 + 5)
     -- Everything is zero until a save is loaded or a new game starts.
     if mapGroup == 0 and mapNum == 0 and emu:read32(saveBlock1) == 0 then
+        return '{"game":false}'
+    end
+    if emu:read8(header + 11) >= 1 and emu:read8(emu:read32(header + 16)) == 0 then
         return '{"game":false}'
     end
     return string.format('{"game":true,"version":"%d.%d.%d","scriptRevision":%d,"romRevision":%d,'

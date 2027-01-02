@@ -37,6 +37,10 @@ let live = null;
 let ruleNames = null;
 let typeNames = null;
 
+function revealSafeRules(game) {
+    return game?.scriptRevision >= 5 && game.romRevision >= 5 && game.rulesSupported === true;
+}
+
 function element(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -216,9 +220,11 @@ function gruntPool(slots, message = "Grunt single battles will always randomize 
 
 function updateRules(section) {
     if (!section.rulesHint) return;
-    const active = showActiveRulesBox.checked && ruleNames && live?.rulesSupported && Array.isArray(live.activeRules)
+    const active = showActiveRulesBox.checked && ruleNames && revealSafeRules(live)
         && section.trainerNumbers.some(number => live.activeTrainers?.includes(number));
-    const rules = active ? live.activeRules.map(id => {
+    const waiting = active && !Array.isArray(live.activeRules);
+    const rules = active && !waiting ? live.activeRules.map(id => {
+        if (id === null) return "???";
         const name = ruleNames[id] || `Battle Rule ${id}`;
         // BATTLERULE_BANNEDTYPE and BATTLERULE_BANNEDMOVETYPE.
         const typeKey = { 1: "species", 2: "move" }[id];
@@ -227,10 +233,11 @@ function updateRules(section) {
         if (type === null) return `${name} (not selected yet)`;
         if (type === false || type === undefined) return `${name} (type unavailable)`;
         return `${name} ${typeNames?.[type] || `Type ${type}`}`;
-    }) : section.possibleRules;
+    }) : active ? [] : section.possibleRules;
     const hidden = !active && !rules.length;
     const className = active ? "active-rules" : "hint";
-    const text = active ? `Active Battle rules: ${rules.join(", ") || "None"}`
+    const text = waiting ? "Active Battle rules: Waiting for game…"
+        : active ? `Active Battle rules: ${rules.join(", ") || "None"}`
         : (rules.length === 1 ? "Battle rule: " : "Possible Battle rules: ") + rules.join(", ");
     if (section.rulesHint.hidden !== hidden) section.rulesHint.hidden = hidden;
     if (section.rulesHint.className !== className) section.rulesHint.className = className;
@@ -467,7 +474,7 @@ function updateControls() {
     const locked = available && useGameBox.checked;
     useGameBox.disabled = !available;
     hideDefeatedBox.disabled = !available;
-    showActiveRulesBox.disabled = !followBox.checked || !live?.rulesSupported || !ruleNames;
+    showActiveRulesBox.disabled = !followBox.checked || !revealSafeRules(live) || !ruleNames;
     runControls.disabled = locked;
     locationSelect.disabled = locked;
     return locked;
@@ -609,14 +616,12 @@ function followGame(data) {
 
         let status = known ? "Connected." : "Connected. No trainers in your current area.";
         if (!game.settings) status += " Game settings and defeated trainers need a newer ROM.";
-        if (!game.rulesSupported) {
-            status += game.scriptRevision >= 3 && game.romRevision < 3
-                ? " Active rules need a newer ROM."
-                : " Active rules need an updated ROM or Lua script.";
+        if (!revealSafeRules(game)) {
+            status += game.scriptRevision >= 5 && game.romRevision < 5
+                ? " Active rules need a newer ROM that respects hidden rules."
+                : " Active rules need an updated ROM and Lua script that respect hidden rules.";
         } else if (showActiveRulesBox.checked) {
-            if (!(game.scriptRevision >= 4)) status += " Banned rule types need an updated Lua script.";
-            else if (game.romRevision < 4) status += " Banned rule types need a newer ROM.";
-            else if (!typeNames) status += " Banned rule types need updated trainer data.";
+            if (!typeNames) status += " Banned rule types need updated trainer data.";
         }
         if (!ruleNames) status += " Active rules need updated trainer data.";
         if (game.version !== data.gameVersion) {
@@ -640,7 +645,8 @@ function followGame(data) {
             const response = await fetch(LIVE_URL, { cache: "no-store", signal: AbortSignal.timeout(3000) });
             const game = await response.json();
             if (current !== session) return;
-            if (game.game) {
+            // Older versions of the script may report a position before the guide state is ready.
+            if (game.game && !(game.romRevision >= 1 && !game.settings)) {
                 status = show(game);
             } else {
                 clearLive();

@@ -15,6 +15,7 @@ void IncrementTypeRerollCounter(void);
 void ComputeActiveBattleRules(void);
 u32 RandomSeededNonModulo(u32 *inputValue, u32 limit);
 bool8 IsActiveBattleRule(u8 rule);
+bool8 IsBattleRuleRevealed(u8 rule);
 u8 GetRandomSpeciesTypeSeeded(void);
 u8 GetRandomMoveTypeSeeded(void);
 bool8 IsTruantBattleRule(u32 battler);
